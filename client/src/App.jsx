@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { MotionConfig } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { LuTriangleAlert } from 'react-icons/lu';
-import { APP_NAME, APP_TAGLINE } from './config';
+import { API_BASE_URL, APP_NAME, APP_TAGLINE } from './config';
 import { useWeather } from './hooks/useWeather';
 import { useHazards } from './hooks/useHazards';
 import { useAccuWeather } from './hooks/useAccuWeather';
@@ -190,7 +190,10 @@ function App() {
                   Unable to load forecast
                 </h2>
                 <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  {weatherError.message} · Ensure backend server is running on port 3001.
+                  {weatherError.message} ·{' '}
+                  {import.meta.env.DEV
+                    ? 'Ensure backend server is running on port 3001.'
+                    : `Unable to reach API (${API_BASE_URL}). If waking from sleep, retry in 30s.`}
                 </p>
                 <button
                   type="button"

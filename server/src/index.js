@@ -28,7 +28,7 @@ app.use((req, res, next) => {
 // Origin-aware CORS (allows configured origins or localhost in dev; blocks arbitrary cross-site origins in prod)
 const allowedOrigins = (process.env.CORS_ORIGINS || '')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(

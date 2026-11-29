@@ -7,8 +7,11 @@ export const APP_NAME = 'SkyGuard';
 export const APP_TAGLINE = 'Weather and hazards';
 
 // In development, Vite proxy handles /api/* routes to the backend.
-// In production, set VITE_API_URL to the backend origin.
-export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+// In production, set VITE_API_URL to the backend origin (with or without /api).
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE_URL = rawApiUrl
+  ? (rawApiUrl.endsWith('/api') ? rawApiUrl : `${rawApiUrl}/api`)
+  : '/api';
 
 export const DEFAULTS = {
   units: 'metric',
