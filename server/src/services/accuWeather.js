@@ -259,6 +259,7 @@ export async function get15DayForecast(locationKey, metric = true, options = {})
         const airQuality = findAirPollen(day.AirAndPollen, 'AirQuality');
         return {
           date: day.Date,
+          weatherIcon: day.Day?.Icon ?? null,
           tempMax: day.Temperature?.Maximum?.Value ?? null,
           tempMin: day.Temperature?.Minimum?.Value ?? null,
           realFeelMax: day.RealFeelTemperature?.Maximum?.Value ?? null,
@@ -308,6 +309,7 @@ export async function get72HourForecast(locationKey, metric = true, options = {}
     transform: (data) =>
       (Array.isArray(data) ? data : []).map((hour) => ({
         dateTime: hour.DateTime,
+        weatherIcon: hour.WeatherIcon ?? null,
         temp: hour.Temperature?.Value ?? null,
         realFeel: hour.RealFeelTemperature?.Value ?? null,
         realFeelShade: hour.RealFeelTemperatureShade?.Value ?? null,

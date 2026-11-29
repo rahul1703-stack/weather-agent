@@ -1,4 +1,5 @@
 import express from 'express';
+import { getFallbackForecast } from '../services/forecastFallback.js';
 import { getWeather, getAirQuality } from '../services/openMeteo.js';
 import { createCacheMiddleware } from '../middleware/cache.js';
 import { config } from '../config.js';
@@ -21,16 +22,15 @@ router.get('/', createCacheMiddleware(config.cacheTTL.weather), async (req, res)
     }
 
     const [weather, airQuality] = await Promise.all([
-      getWeather(lat, lon, units),
+      getWeather(lat, lon, units).catch((error) => {
+        logger.warn('Open-Meteo forecast unavailable, using AccuWeather:', error.message);
+        return getFallbackForecast(lat, lon, units);
+      }),
       getAirQuality(lat, lon).catch((err) => {
         logger.warn('Air quality fetch failed, continuing without AQI:', err.message);
         return null;
       })
     ]);
-
-    if (!airQuality) {
-      res.locals.skipCache = true;
-    }
 
     res.json({
       current: weather.current,
@@ -39,7 +39,7 @@ router.get('/', createCacheMiddleware(config.cacheTTL.weather), async (req, res)
       airQuality,
       meta: {
         cachedAt: new Date().toISOString(),
-        source: 'open-meteo',
+        source: weather.source || 'open-meteo',
         airQualityAvailable: airQuality !== null,
       }
     });

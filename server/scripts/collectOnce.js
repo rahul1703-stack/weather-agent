@@ -6,6 +6,7 @@ import {
   getRawObservations,
   getTrainingRows,
   runCollectionPass,
+  closeCollectorDatabase,
 } from '../src/services/dataCollector.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,8 +39,10 @@ try {
   }
 
   console.log(JSON.stringify({ summary, observationsCount: status.observationsCount, forecastsCount: status.forecastsCount, labeledTrainingPairs: status.labeledTrainingPairs, dbSizeKB: status.dbSizeKB }));
-  process.exit(summary.failures === summary.locationsCount ? 1 : 0);
+  closeCollectorDatabase();
+  process.exitCode = summary.failures === summary.locationsCount ? 1 : 0;
 } catch (err) {
   console.error('collectOnce failed:', err.message);
-  process.exit(1);
+  closeCollectorDatabase();
+  process.exitCode = 1;
 }

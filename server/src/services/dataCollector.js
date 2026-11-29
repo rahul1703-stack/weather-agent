@@ -32,6 +32,13 @@ let collectTimer = null;
 let activeCollectPromise = null;
 let lastRunSummary = null;
 
+export function closeCollectorDatabase() {
+  if (!dbInstance) return;
+  dbInstance.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  dbInstance.close();
+  dbInstance = null;
+}
+
 function getDb() {
   if (dbInstance) return dbInstance;
 

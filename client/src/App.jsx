@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { MotionConfig } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { LuTriangleAlert } from 'react-icons/lu';
-import { API_BASE_URL, APP_NAME, APP_TAGLINE } from './config';
+import { APP_NAME, APP_TAGLINE } from './config';
 import { useWeather } from './hooks/useWeather';
 import { useHazards } from './hooks/useHazards';
 import { useAccuWeather } from './hooks/useAccuWeather';
@@ -180,9 +180,9 @@ function App() {
               : undefined
           }
         >
-          {isLoading ? (
+          {activeView === 'dashboard' && isLoading && !weather ? (
             <DashboardSkeleton />
-          ) : weatherError ? (
+          ) : activeView === 'dashboard' && weatherError && !weather ? (
             <div className="max-w-lg mx-auto mt-14 px-4">
               <div className="desk-panel p-8 text-center flex flex-col items-center gap-3">
                 <LuTriangleAlert size={30} style={{ color: 'var(--accent-red)' }} aria-hidden="true" />
@@ -190,11 +190,14 @@ function App() {
                   Unable to load forecast
                 </h2>
                 <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  {weatherError.message} ·{' '}
-                  {import.meta.env.DEV
-                    ? 'Ensure backend server is running on port 3001.'
-                    : `Unable to reach API (${API_BASE_URL}). If waking from sleep, retry in 30s.`}
+                  {weatherError.message}
                 </p>
+                {accuWeather?.current?.temp != null && (
+                  <p className="text-sm">
+                    {location?.name} · {Math.round(accuWeather.current.temp)}°{accuWeather.current.unit === 'imperial' ? 'F' : 'C'}
+                    {accuWeather.current.weatherText && ` · ${accuWeather.current.weatherText}`} · AccuWeather
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => handleRefreshCurrent()}
