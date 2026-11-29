@@ -1,0 +1,173 @@
+import { API_BASE_URL } from '../config';
+
+/**
+ * Backend API client
+ * All external API calls go through our backend — never directly to third-party APIs.
+ */
+
+let bypassCacheUntil = 0;
+
+/**
+ * Mark subsequent API requests within a short window as fresh refreshes
+ * so the backend bypasses cached responses and pulls live current-time data.
+ */
+export function requestFreshFetch(windowMs = 3000) {
+  bypassCacheUntil = Date.now() + windowMs;
+}
+
+async function fetchAPI(endpoint, params = {}) {
+  const url = new URL(`${API_BASE_URL}${endpoint}`, window.location.origin);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value != null) url.searchParams.append(key, value);
+  });
+
+  const shouldBypassCache = Date.now() <= bypassCacheUntil;
+  if (shouldBypassCache) {
+    url.searchParams.set('refresh', '1');
+  }
+
+  const response = await fetch(url.toString(), shouldBypassCache ? { cache: 'no-store' } : undefined);
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Network error' }));
+    throw new Error(error.error || `API error: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+/**
+ * Fetch weather data for a location
+ * @param {number} lat
+ * @param {number} lon
+ * @param {string} units - 'metric' or 'imperial'
+ */
+export async function fetchWeather(lat, lon, units = 'metric') {
+  return fetchAPI('/weather', { lat, lon, units });
+}
+
+/**
+ * Search for cities by name
+ * @param {string} query - City name to search
+ */
+export async function searchCities(query) {
+  return fetchAPI('/geocoding', { q: query });
+}
+
+/**
+ * Reverse geocode latitude and longitude to location details
+ * @param {number} lat
+ * @param {number} lon
+ */
+export async function reverseGeocode(lat, lon) {
+  return fetchAPI('/geocoding/reverse', { lat, lon });
+}
+
+/**
+ * Health check
+ */
+export async function healthCheck() {
+  return fetchAPI('/health');
+}
+
+/**
+ * Fetch hazard data and risk scores for a location
+ * @param {number} lat
+ * @param {number} lon
+ * @param {string} countryCode - ISO country code (e.g. 'IN')
+ */
+export async function fetchHazards(lat, lon, countryCode = '') {
+  return fetchAPI('/hazards', { lat, lon, country_code: countryCode });
+}
+
+/**
+ * Fetch Indian city weather forecasting data from IndianAPI
+ * @param {string} city - Name of the Indian city (e.g. 'Delhi', 'Mumbai')
+ */
+export async function fetchIndianWeather(city) {
+  return fetchAPI('/indian-weather', { city });
+}
+
+/**
+ * Fetch list of supported Indian cities & stations from IndianAPI
+ */
+export async function fetchIndianCities() {
+  return fetchAPI('/indian-weather/cities');
+}
+
+/**
+ * Fetch Marine & Moon Phase telemetry
+ */
+export async function fetchMarineTelemetry(lat, lon) {
+  return fetchAPI('/marine', { lat, lon });
+}
+
+/**
+ * Fetch AccuWeather Core + Alerts + Indices Telemetry
+ * @param {number} lat
+ * @param {number} lon
+ * @param {string} units - 'metric' or 'imperial'
+ * @param {Object} [options] - Optional { include, hours, size }
+ */
+export async function fetchAccuWeather(lat, lon, units = 'metric', options = {}) {
+  const include = Array.isArray(options.include) ? options.include.join(',') : options.include;
+  return fetchAPI('/accuweather', {
+    lat,
+    lon,
+    units,
+    ...(options.hours ? { hours: options.hours } : {}),
+    ...(include ? { include } : {}),
+    ...(options.size ? { size: options.size } : {}),
+  });
+}
+
+export async function fetchAccuWeatherAlerts(lat, lon) {
+  return fetchAPI('/accuweather/alerts', { lat, lon });
+}
+
+export async function fetchAccuWeatherIndices(lat, lon) {
+  return fetchAPI('/accuweather/indices', { lat, lon });
+}
+
+export async function fetchAccuWeatherHistorical(lat, lon, units = 'metric') {
+  return fetchAPI('/accuweather/historical', { lat, lon, units });
+}
+
+export async function fetchAccuWeatherTropical() {
+  return fetchAPI('/accuweather/tropical');
+}
+
+export async function fetchAccuWeatherImagery(lat, lon, size = '640x480') {
+  return fetchAPI('/accuweather/imagery', { lat, lon, size });
+}
+
+export async function fetchRainViewerFrames() {
+  return fetchAPI('/map/rainviewer');
+}
+
+export async function warmMapTiles(lat, lon) {
+  return fetchAPI('/map/warm', { lat, lon });
+}
+
+export async function fetchCollectorStatus() {
+  return fetchAPI('/collector/status');
+}
+
+export async function fetchCollectorPreview(limit = 12) {
+  return fetchAPI('/collector/preview', { limit });
+}
+
+export async function triggerCollectorPost(path, body = {}) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+
+

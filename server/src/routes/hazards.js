@@ -1,0 +1,130 @@
+/**
+ * GET /api/hazards — Aggregated hazard data + risk scores
+ * Fetches from EONET, USGS, GDACS, and SACHET (India only),
+ * runs the deterministic risk engine, and returns unified response with provider health.
+ */
+
+import express from 'express';
+import { createCacheMiddleware } from '../middleware/cache.js';
+import { config } from '../config.js';
+import { logger } from '../utils/logger.js';
+
+import { fetchEONETEvents, filterByProximity as filterEONET } from '../services/hazards/eonet.js';
+import { fetchUSGSEarthquakes, filterByProximity as filterUSGS } from '../services/hazards/usgs.js';
+import { fetchGDACSAlerts, filterByProximity as filterGDACS } from '../services/hazards/gdacs.js';
+import { fetchSACHETAlerts, filterByProximity as filterSACHET } from '../services/hazards/sachet.js';
+import { computeRiskScores } from '../services/riskEngine.js';
+import { getWeather } from '../services/openMeteo.js';
+
+const router = express.Router();
+
+/**
+ * GET /api/hazards?lat=XX.XX&lon=XX.XX&country_code=IN
+ */
+router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res) => {
+  try {
+    const lat = parseFloat(req.query.lat);
+    const lon = parseFloat(req.query.lon);
+    const countryCode = req.query.country_code || '';
+
+    if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      return res.status(400).json({ error: 'Invalid latitude or longitude' });
+    }
+
+    const isIndia = countryCode.toUpperCase() === 'IN';
+    const nowIso = new Date().toISOString();
+
+    logger.info(`Hazards request: lat=${lat}, lon=${lon}, country=${countryCode}`);
+
+    // Helper for robust per-provider health & freshness tracking
+    const fetchProvider = async (fn, name) => {
+      const start = Date.now();
+      try {
+        const data = await fn();
+        return { data: Array.isArray(data) ? data : [], status: 'healthy', latencyMs: Date.now() - start };
+      } catch (err) {
+        logger.warn(`Provider ${name} fetch warning: ${err.message}`);
+        return { data: [], status: 'degraded', error: err.message, latencyMs: Date.now() - start };
+      }
+    };
+
+    // Fetch all data sources in parallel with individual error boundary protection
+    const [eonetRes, usgsRes, gdacsRes, sachetRes, weather] = await Promise.all([
+      fetchProvider(() => fetchEONETEvents(), 'EONET'),
+      fetchProvider(() => fetchUSGSEarthquakes(), 'USGS'),
+      fetchProvider(() => fetchGDACSAlerts(), 'GDACS'),
+      isIndia ? fetchProvider(() => fetchSACHETAlerts(), 'SACHET') : Promise.resolve({ data: [], status: 'inactive' }),
+      getWeather(lat, lon, 'metric').catch(() => null),
+    ]);
+
+    // Filter by proximity to user location
+    const eonetNearby = filterEONET(eonetRes.data, lat, lon, 1000);
+    const usgsNearby = filterUSGS(usgsRes.data, lat, lon, 500);
+    const gdacsNearby = filterGDACS(gdacsRes.data, lat, lon, 1500);
+    const sachetNearby = isIndia ? filterSACHET(sachetRes.data, lat, lon, 500) : [];
+
+    // Compute risk scores
+    const riskResult = computeRiskScores(
+      weather,
+      {
+        eonet: eonetNearby,
+        usgs: usgsNearby,
+        gdacs: gdacsNearby,
+        sachet: sachetNearby,
+      },
+      lat,
+      lon,
+      countryCode
+    );
+
+    // Build unified hazard events list for map
+    const allHazards = [
+      ...eonetNearby.map((e) => ({ ...e, sourceType: 'eonet' })),
+      ...usgsNearby.map((e) => ({ ...e, sourceType: 'usgs' })),
+      ...gdacsNearby.map((e) => ({ ...e, sourceType: 'gdacs' })),
+      ...sachetNearby.map((e) => ({ ...e, sourceType: 'sachet' })),
+    ].sort((a, b) => (a.distanceKm ?? 9999) - (b.distanceKm ?? 9999));
+
+    // Per-provider freshness & health metadata
+    const providerHealth = {
+      eonet: { name: 'NASA EONET', status: eonetRes.status, count: eonetNearby.length, fetchedAt: nowIso, ...(eonetRes.error ? { error: eonetRes.error } : {}) },
+      usgs: { name: 'USGS Earthquakes', status: usgsRes.status, count: usgsNearby.length, fetchedAt: nowIso, ...(usgsRes.error ? { error: usgsRes.error } : {}) },
+      gdacs: { name: 'GDACS Alerts', status: gdacsRes.status, count: gdacsNearby.length, fetchedAt: nowIso, ...(gdacsRes.error ? { error: gdacsRes.error } : {}) },
+      sachet: { name: 'NDMA SACHET', status: isIndia ? sachetRes.status : 'inactive', count: sachetNearby.length, fetchedAt: nowIso, ...(isIndia && sachetRes.error ? { error: sachetRes.error } : {}) },
+    };
+
+    const hasDegradedProvider = Object.values(providerHealth).some((p) => p.status === 'degraded');
+    if (hasDegradedProvider) {
+      res.locals.skipCache = true;
+    }
+
+    res.json({
+      hazards: allHazards,
+      riskScores: riskResult.scores,
+      categoryTiers: riskResult.categoryTiers,
+      overallScore: riskResult.overallScore,
+      overallTier: riskResult.overallTier,
+      officialWarnings: riskResult.officialWarnings,
+      providerHealth,
+      counts: {
+        eonet: eonetNearby.length,
+        usgs: usgsNearby.length,
+        gdacs: gdacsNearby.length,
+        sachet: sachetNearby.length,
+        total: allHazards.length,
+      },
+      meta: {
+        ...riskResult.meta,
+        cachedAt: nowIso,
+        source: 'EONET + USGS + GDACS' + (isIndia ? ' + SACHET/NDMA' : ''),
+      },
+    });
+  } catch (error) {
+    logger.error('Hazards route error:', error.message);
+    res.status(500).json({
+      error: 'Failed to fetch hazard data',
+    });
+  }
+});
+
+export default router;

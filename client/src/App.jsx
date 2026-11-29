@@ -1,0 +1,270 @@
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
+import { useQueryClient } from '@tanstack/react-query';
+import { LuTriangleAlert } from 'react-icons/lu';
+import { APP_NAME, APP_TAGLINE } from './config';
+import { useWeather } from './hooks/useWeather';
+import { useHazards } from './hooks/useHazards';
+import { useAccuWeather } from './hooks/useAccuWeather';
+import { useGeolocation } from './hooks/useGeolocation';
+import { usePullToRefresh } from './hooks/usePullToRefresh';
+import { useWeatherChangeBriefs } from './hooks/useWeatherChangeBriefs';
+import { getWeatherInfo } from './utils/weatherCodes';
+import { getAtmosphereCue } from './utils/weatherChangeRules';
+import { requestFreshFetch, reverseGeocode } from './lib/api';
+import useAppStore from './stores/appStore';
+
+import HorizonBackdrop from './components/layout/HorizonBackdrop';
+import TopNav from './components/layout/TopNav';
+import LocationsDrawer from './components/layout/LocationsDrawer';
+import ForecastDesk from './components/views/ForecastDesk';
+import ErrorBoundary from './components/common/ErrorBoundary';
+import { DashboardSkeleton } from './components/ui/SkeletonLoader';
+import PullToRefreshIndicator from './components/ui/PullToRefreshIndicator';
+import WeatherChangeBriefStack from './components/ui/WeatherChangeBriefStack';
+import BottomNavBar from './components/ui/BottomNavBar';
+
+const MapView = lazy(() => import('./components/views/MapView'));
+const SettingsView = lazy(() => import('./components/views/SettingsView'));
+
+function App() {
+  const location = useAppStore((s) => s.location);
+  const setLocation = useAppStore((s) => s.setLocation);
+  const units = useAppStore((s) => s.units);
+  const theme = useAppStore((s) => s.theme);
+  const activeView = useAppStore((s) => s.activeView);
+  const setActiveView = useAppStore((s) => s.setActiveView);
+  const isLocationsOpen = useAppStore((s) => s.isLocationsOpen);
+  const setLocationsOpen = useAppStore((s) => s.setLocationsOpen);
+  const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
+  const queryClient = useQueryClient();
+
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
+
+  const { position } = useGeolocation();
+  const hasInitializedGeo = useRef(false);
+
+  useEffect(() => {
+    async function resolveInitial() {
+      if (position && !hasInitializedGeo.current) {
+        hasInitializedGeo.current = true;
+        try {
+          const res = await reverseGeocode(position.latitude, position.longitude);
+          if (res?.name && res.name !== 'Current Location') {
+            setLocation(res);
+          }
+        } catch (err) {
+          console.error('Failed to resolve initial address:', err);
+        }
+      }
+    }
+    resolveInitial();
+  }, [position, setLocation]);
+
+  const { data: weather, isLoading, error: weatherError, refetch: refetchWeather } = useWeather();
+  const { data: hazardData, isError: isHazardsError, refetch: refetchHazards } = useHazards();
+  const { data: accuWeather } = useAccuWeather();
+
+  const [refreshGeneration, setRefreshGeneration] = useState(0);
+
+  const handleRefreshCurrent = useCallback(async () => {
+    setSelectedHourOffset(null);
+    requestFreshFetch(3000);
+    await Promise.all([
+      refetchWeather(),
+      refetchHazards(),
+      queryClient.invalidateQueries({ queryKey: ['accuweather'] }),
+      queryClient.invalidateQueries({ queryKey: ['indian-weather'] }),
+      queryClient.invalidateQueries({ queryKey: ['marine'] }),
+    ]);
+    setRefreshGeneration((g) => g + 1);
+  }, [setSelectedHourOffset, refetchWeather, refetchHazards, queryClient]);
+
+  const { pullDistance, status: refreshStatus, progress: refreshProgress, triggerRefresh } = usePullToRefresh(
+    handleRefreshCurrent,
+    { disabled: isLocationsOpen || isLoading }
+  );
+
+  const weatherInfo = useMemo(() => {
+    const isDay = weather?.current?.is_day ?? true;
+    if (!weather?.current) return { ambientKey: 'clear', isDay };
+    return getWeatherInfo(weather.current.weather_code, isDay);
+  }, [weather]);
+
+  const atmosphereCue = useMemo(
+    () =>
+      getAtmosphereCue({
+        ambientKey: weatherInfo.ambientKey,
+        isDay: weatherInfo.isDay,
+        windSpeed: weather?.current?.wind_speed_10m,
+        units,
+      }),
+    [weatherInfo.ambientKey, weatherInfo.isDay, weather?.current?.wind_speed_10m, units]
+  );
+
+  const { briefs, dismissBrief, dismissTopBrief, setPaused: setBriefsPaused } = useWeatherChangeBriefs({
+    location,
+    weather,
+    hazardData,
+    isWeatherLoading: isLoading,
+    isHazardsError,
+    units,
+    refreshGeneration,
+  });
+
+  const handleBriefAction = useCallback(
+    (brief) => {
+      if (!brief) return;
+      if (brief.actionType === 'scrub-hour') {
+        setActiveView('dashboard');
+        setSelectedHourOffset(brief.actionPayload ?? 1);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (brief.actionType === 'focus-section') {
+        setActiveView('dashboard');
+        window.requestAnimationFrame(() => {
+          document.getElementById('hazards-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      dismissBrief(brief.id);
+    },
+    [setActiveView, setSelectedHourOffset, dismissBrief]
+  );
+
+  const handleLocateGPS = useCallback(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        const res = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+        if (res?.name) setLocation(res);
+      } catch (err) {
+        console.error(err);
+      }
+    });
+  }, [setLocation]);
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col relative overflow-x-hidden">
+        <HorizonBackdrop isDay={weatherInfo.isDay} ambientKey={weatherInfo.ambientKey} />
+
+        <TopNav
+          onRefresh={triggerRefresh}
+          onLocateGPS={handleLocateGPS}
+          onOpenDrawer={() => setLocationsOpen(true)}
+          isRefreshing={refreshStatus === 'refreshing'}
+        />
+
+        <div className="pt-16">
+          <PullToRefreshIndicator
+            pullDistance={pullDistance}
+            status={refreshStatus}
+            progress={refreshProgress}
+            cue={atmosphereCue}
+          />
+        </div>
+
+        <main
+          className="flex-1 w-full pb-24 lg:pb-8"
+          style={
+            pullDistance > 0 || refreshStatus === 'dissolving'
+              ? {
+                  transform: `translateY(${Math.min(36, Math.round(pullDistance * 0.42))}px)`,
+                  transition:
+                    refreshStatus === 'refreshing' || refreshStatus === 'dissolving'
+                      ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'
+                      : 'none',
+                }
+              : undefined
+          }
+        >
+          {isLoading ? (
+            <DashboardSkeleton />
+          ) : weatherError ? (
+            <div className="max-w-lg mx-auto mt-14 px-4">
+              <div className="desk-panel p-8 text-center flex flex-col items-center gap-3">
+                <LuTriangleAlert size={30} style={{ color: 'var(--accent-red)' }} aria-hidden="true" />
+                <h2 className="font-display text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                  Unable to load forecast
+                </h2>
+                <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  {weatherError.message} · Ensure backend server is running on port 3001.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleRefreshCurrent()}
+                  className="topnav-btn mt-2"
+                  style={{
+                    backgroundColor: 'var(--accent-soft)',
+                    borderColor: 'var(--accent-border)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  Retry connection
+                </button>
+              </div>
+            </div>
+          ) : activeView === 'settings' ? (
+            <ErrorBoundary name="Settings">
+              <Suspense fallback={<DashboardSkeleton />}>
+                <SettingsView />
+              </Suspense>
+            </ErrorBoundary>
+          ) : activeView === 'explore' ? (
+            <ErrorBoundary name="Weather map">
+              <Suspense fallback={<DashboardSkeleton />}>
+                <MapView weather={weather} hazardData={hazardData} units={units} />
+              </Suspense>
+            </ErrorBoundary>
+          ) : (
+            <ErrorBoundary name="Forecast desk">
+              <ForecastDesk
+                weather={weather}
+                hazardData={hazardData}
+                isHazardsError={isHazardsError}
+                refetchHazards={refetchHazards}
+                accuWeather={accuWeather}
+                location={location}
+                units={units}
+                onOpenExplore={() => setActiveView('explore')}
+              />
+            </ErrorBoundary>
+          )}
+        </main>
+
+        <footer
+          className="hidden lg:block border-t py-4 px-6 text-center text-xs tabular-nums"
+          style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-tertiary)' }}
+        >
+          {APP_NAME} · {APP_TAGLINE}
+          {weather?.meta?.cachedAt && (
+            <span> · Synced {new Date(weather.meta.cachedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+          )}
+        </footer>
+
+        <LocationsDrawer isOpen={isLocationsOpen} onClose={() => setLocationsOpen(false)} />
+
+        <WeatherChangeBriefStack
+          briefs={briefs}
+          onDismiss={dismissBrief}
+          onDismissTop={dismissTopBrief}
+          onAction={handleBriefAction}
+          onPauseChange={setBriefsPaused}
+        />
+
+        <div className="lg:hidden">
+          <BottomNavBar
+            activeView={activeView}
+            setActiveView={setActiveView}
+            onOpenDrawer={() => setLocationsOpen(true)}
+            isLocationsOpen={isLocationsOpen}
+          />
+        </div>
+      </div>
+    </MotionConfig>
+  );
+}
+
+export default App;

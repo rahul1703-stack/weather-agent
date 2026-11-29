@@ -1,0 +1,66 @@
+name: Collect ML Weather Dataset
+
+on:
+  schedule:
+    # Runs every 30 minutes (UTC) 24/7 even when your local PC is off
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ml-weather-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        run: npm ci --prefix server --omit=dev
+
+      - name: Restore existing SQLite database from ml-data branch
+        run: |
+          mkdir -p server/data
+          git fetch origin ml-data || true
+          if git rev-parse --verify origin/ml-data >/dev/null 2>&1; then
+            git show origin/ml-data:weather_ml.db > server/data/weather_ml.db || rm -f server/data/weather_ml.db
+          fi
+
+      - name: Run weather & forecast collection snapshot
+        run: node server/scripts/collectOnce.js --export
+
+      - name: Push updated dataset to ml-data branch
+        run: |
+          TMP_DIR=$(mktemp -d)
+          cp server/data/weather_ml.db "$TMP_DIR/"
+          [ -f server/data/observations.csv ] && cp server/data/observations.csv "$TMP_DIR/"
+          [ -f server/data/training_pairs.csv ] && cp server/data/training_pairs.csv "$TMP_DIR/"
+
+          git config user.name "skyguard-collector[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git rev-parse --verify origin/ml-data >/dev/null 2>&1; then
+            git checkout -B ml-data origin/ml-data
+          else
+            git checkout --orphan ml-data
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          cp "$TMP_DIR"/* .
+          git add weather_ml.db observations.csv training_pairs.csv
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ml-data): snapshot $(date -u +'%Y-%m-%dT%H:%MZ')"
+            git push origin ml-data
+          fi
