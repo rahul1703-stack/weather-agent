@@ -16,3 +16,6 @@ client/.env.local
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Local planning & audit markdown docs
+/*.md
