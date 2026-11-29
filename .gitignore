@@ -17,5 +17,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Local planning & audit markdown docs
+# Local planning & audit markdown docs and IDE agent helpers
 /*.md
+.agents/
