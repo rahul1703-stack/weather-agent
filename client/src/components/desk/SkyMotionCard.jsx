@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LuChevronDown, LuClock, LuMoon, LuRotateCcw } from 'react-icons/lu';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { LuMoon } from 'react-icons/lu';
 import MoonPhaseDisc from './MoonPhaseDisc';
 import {
   HORIZON_Y,
   MOON_ARC_PATH,
   SUN_ARC_PATH,
-  clockTime,
   computeSkyState,
-  minutes,
-  toWallClockHHmm,
   travel,
 } from '../../utils/skyMotion';
 
@@ -45,8 +42,8 @@ function formatCountdown(targetIso, nowMs) {
 }
 
 /**
- * SkyMotionCard — Dynamic animated Sun & Moon trajectory stage ported from
- * Sunrise-card, seamlessly paired with an extended Lunar Phase & Time Scrub footer.
+ * SkyMotionCard — Dynamic Sun & Moon arc motion synced with weather and marine
+ * API telemetry, paired with an extended Lunar Phase & Horizon telemetry strip.
  */
 export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }) {
   const uid = useId().replace(/:/g, '');
@@ -64,13 +61,9 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
   const solarCloneRef = useRef(null);
   const lunarCloneRef = useRef(null);
   const positionRef = useRef({ sun: 0, moon: 0, sunAlpha: 0, moonAlpha: 0 });
-  const prevEntranceKeyRef = useRef(0);
-  const isScrubbingRef = useRef(false);
+  const hasPlayedEntranceRef = useRef(false);
 
   const [ready, setReady] = useState(false);
-  const [enterCount, setEnterCount] = useState(0);
-  const [controlsOpen, setControlsOpen] = useState(false);
-  const [previewMinutes, setPreviewMinutes] = useState(null);
   const [reducedMotion, setReducedMotion] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
@@ -93,15 +86,13 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
     if (ready) return undefined;
     const node = stageRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
-      setReady(true);
-      setEnterCount((c) => c + 1);
-      return undefined;
+      const id = requestAnimationFrame(() => setReady(true));
+      return () => cancelAnimationFrame(id);
     }
 
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         setReady(true);
-        setEnterCount((c) => c + 1);
         observer.disconnect();
       }
     });
@@ -109,51 +100,27 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
     return () => observer.disconnect();
   }, [ready]);
 
-  const skyState = useMemo(() => {
-    const isPreview = previewMinutes != null;
-    const riseInput = isPreview ? toWallClockHHmm(sunrise, timezone) : sunrise;
-    const setInput = isPreview ? toWallClockHHmm(sunset, timezone) : sunset;
-    const moonriseInput = isPreview ? toWallClockHHmm(moon?.moonrise, timezone) : moon?.moonrise;
-    const moonsetInput = isPreview ? toWallClockHHmm(moon?.moonset, timezone) : moon?.moonset;
-    const nowInput = isPreview ? clockTime(previewMinutes) : new Date(nowMs);
+  const skyState = useMemo(
+    () =>
+      computeSkyState({
+        sunrise,
+        sunset,
+        moonrise: moon?.moonrise,
+        moonset: moon?.moonset,
+        now: new Date(nowMs),
+        timeZone: timezone,
+      }),
+    [sunrise, sunset, moon?.moonrise, moon?.moonset, timezone, nowMs]
+  );
 
-    return computeSkyState({
-      sunrise: riseInput,
-      sunset: setInput,
-      moonrise: moonriseInput,
-      moonset: moonsetInput,
-      now: nowInput,
-      timeZone: timezone,
-    });
-  }, [sunrise, sunset, moon?.moonrise, moon?.moonset, timezone, previewMinutes, nowMs]);
-
-  const presets = useMemo(() => {
-    let riseMin = 390; // 06:30 fallback
-    let setMin = 1080; // 18:00 fallback
-    try {
-      if (sunrise) riseMin = minutes(sunrise, timezone);
-      if (sunset) setMin = minutes(sunset, timezone);
-    } catch {
-      // Fallback presets stay valid
-    }
-    const noonMin = Math.round((riseMin + setMin) / 2);
-    const nightMin = (setMin + 150) % 1440;
-    return [
-      { id: 'dawn', label: 'Dawn', min: riseMin },
-      { id: 'noon', label: 'Noon', min: noonMin },
-      { id: 'dusk', label: 'Dusk', min: setMin },
-      { id: 'night', label: 'Night', min: nightMin },
-    ];
-  }, [sunrise, sunset, timezone]);
-
-  // Animate Sun & Moon curves + markers cleanly via requestAnimationFrame
+  // Animate Sun & Moon curves + markers smoothly whenever live API data or clock updates
   useEffect(() => {
     if (!ready) return undefined;
 
     cancelAnimationFrame(frameRef.current);
 
-    const isEntrance = enterCount !== prevEntranceKeyRef.current;
-    prevEntranceKeyRef.current = enterCount;
+    const isEntrance = !hasPlayedEntranceRef.current;
+    hasPlayedEntranceRef.current = true;
 
     const to = {
       sun: skyState.sun.available ? skyState.sun.progress : 0,
@@ -171,7 +138,7 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
     const from = isEntrance ? { sun: 0, moon: 0, sunAlpha: 0, moonAlpha: 0 } : positionRef.current;
     const start = performance.now();
     const delay = isEntrance ? 1100 : 0;
-    const duration = isEntrance ? 1900 : isScrubbingRef.current ? 75 : 650;
+    const duration = isEntrance ? 1900 : 650;
 
     const solarCurve = solarCloneRef.current || solarRef.current;
     const lunarCurve = lunarCloneRef.current || lunarRef.current;
@@ -208,35 +175,17 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
 
     tick(start);
     return () => cancelAnimationFrame(frameRef.current);
-  }, [ready, enterCount, reducedMotion, skyState]);
+  }, [ready, reducedMotion, skyState]);
 
-  const handleReplay = useCallback(() => {
-    positionRef.current = { sun: 0, moon: 0, sunAlpha: 0, moonAlpha: 0 };
-    if (!ready) setReady(true);
-    setEnterCount((c) => c + 1);
-  }, [ready]);
-
-  const handleSelectPreset = useCallback((min) => {
-    isScrubbingRef.current = false;
-    setPreviewMinutes(min);
-  }, []);
-
-  const isPreview = previewMinutes != null;
-  const activeTimeMinutes = isPreview ? previewMinutes : minutes(new Date(nowMs), timezone);
-
-  // Live vs preview lunar status for the extended footer strip
   const riseMs = moon?.moonrise ? new Date(moon.moonrise).getTime() : null;
   const setMs = moon?.moonset ? new Date(moon.moonset).getTime() : null;
-  const liveMoonUp =
+  const isMoonUp =
     riseMs != null && setMs != null && riseMs < setMs
       ? nowMs >= riseMs && nowMs < setMs
       : Boolean(moon?.isUp);
-  const shownMoonUp = isPreview ? skyState.moon.up : liveMoonUp;
-  const moonCountdown = !isPreview
-    ? liveMoonUp
-      ? formatCountdown(moon?.moonset, nowMs)
-      : formatCountdown(moon?.moonrise, nowMs)
-    : null;
+  const moonCountdown = isMoonUp
+    ? formatCountdown(moon?.moonset, nowMs)
+    : formatCountdown(moon?.moonrise, nowMs);
 
   const eventItems = [
     { label: 'Sunrise', value: skyState.labels.sunrise },
@@ -249,10 +198,10 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
 
   return (
     <div className="sky-motion-shell">
-      {/* Main Animated Sky Canvas */}
+      {/* Main Animated Sky Canvas synced to API telemetry */}
       <div
         ref={stageRef}
-        className={`sky-motion-stage p-4 sm:p-5 ${ready ? 'is-ready' : ''} ${enterCount > 0 && !reducedMotion ? 'is-enter' : ''}`}
+        className={`sky-motion-stage p-4 sm:p-5 ${ready ? 'is-ready' : ''} ${ready && !reducedMotion ? 'is-enter' : ''}`}
       >
         <div className="sky-layer is-dawn" style={{ opacity: skyState.dawn }} />
         <div className="sky-layer is-dusk" style={{ opacity: skyState.dusk }} />
@@ -262,35 +211,9 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
           <h3 className="font-display text-sm sm:text-base font-medium tracking-tight text-white">
             Sunrise &amp; sunset
           </h3>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleReplay}
-              className="inline-flex items-center justify-center w-7 h-7 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors"
-              title="Replay sky arc animation"
-              aria-label="Replay sky arc animation"
-            >
-              <LuRotateCcw size={13} aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setControlsOpen((v) => !v)}
-              aria-expanded={controlsOpen}
-              aria-controls={`sky-preview-${uid}`}
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-medium text-white tabular-nums transition-colors"
-              title="Scrub time of day"
-            >
-              <LuClock size={12} aria-hidden="true" />
-              <span>{isPreview ? `Preview ${skyState.nowLabel}` : `Live ${skyState.nowLabel}`}</span>
-              <LuChevronDown
-                size={12}
-                className={`transition-transform duration-200 ${controlsOpen ? 'rotate-180' : ''}`}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
+          <span className="text-xs font-medium text-white/80 tabular-nums">
+            {skyState.nowLabel}
+          </span>
         </div>
 
         {/* Dual Sun & Moon Horizon SVG */}
@@ -380,151 +303,72 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, nowMs }
         </div>
       </div>
 
-      {/* Extended Lower Space: Time Scrubber (when opened) + Lunar Phase Disc & Horizon Telemetry */}
-      <div className="p-3.5 sm:p-4 flex flex-col gap-3">
-        {controlsOpen && (
-          <div
-            id={`sky-preview-${uid}`}
-            className="p-3 rounded-xl border flex flex-col gap-2.5"
+      {/* Extended Lunar Phase & Horizon Telemetry Strip */}
+      <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {moon ? (
+            <MoonPhaseDisc
+              phase={moon.phase}
+              illumination={moon.illumination}
+              phaseName={moon.phaseName}
+              latitude={moon.latitude ?? 0}
+              size={52}
+            />
+          ) : (
+            <div
+              className="w-[52px] h-[52px] rounded-full flex items-center justify-center shrink-0 border"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--text-tertiary)',
+              }}
+              aria-hidden="true"
+            >
+              <LuMoon size={20} />
+            </div>
+          )}
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-tertiary)' }}>
+              <LuMoon size={12} aria-hidden="true" />
+              <span>Lunar cycle</span>
+            </div>
+            <div className="text-sm sm:text-base font-semibold tabular-nums mt-0.5 truncate" style={{ color: 'var(--text-primary)' }}>
+              {moon ? `${moon.illumination}% illuminated` : 'Loading lunar telemetry'}
+            </div>
+            <div className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
+              {moon
+                ? `${moon.phaseName}${moon.ageDays != null ? ` · ${moon.ageDays}d` : ''}${moon.nextFullMoon ? ` · Full ${moon.nextFullMoon}` : ''}`
+                : 'Calculating lunar phase'}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-end gap-1 shrink-0">
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border tabular-nums"
             style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-hairline)',
+              backgroundColor: isMoonUp ? 'rgba(56, 189, 248, 0.12)' : 'var(--pill-bg)',
+              borderColor: isMoonUp ? 'rgba(56, 189, 248, 0.30)' : 'var(--border-hairline)',
+              color: isMoonUp ? 'var(--accent-cyan)' : 'var(--text-secondary)',
             }}
           >
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Sky time simulation
-              </span>
-              <span className="font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
-                {clockTime(activeTimeMinutes)}
-                {timezone ? ` · ${timezone.split('/').pop()?.replace(/_/g, ' ')}` : ''}
-              </span>
-            </div>
-
-            <input
-              type="range"
-              min={0}
-              max={1439}
-              value={activeTimeMinutes}
-              onPointerDown={() => {
-                isScrubbingRef.current = true;
-              }}
-              onPointerUp={() => {
-                isScrubbingRef.current = false;
-              }}
-              onChange={(e) => {
-                isScrubbingRef.current = true;
-                setPreviewMinutes(Number(e.target.value));
-              }}
-              aria-label="Preview time of day"
-              className="w-full accent-sky-500 cursor-pointer"
-            />
-
-            <div className="grid grid-cols-5 gap-1.5">
-              {presets.map((p) => {
-                const isActive = isPreview && Math.abs(previewMinutes - p.min) <= 5;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handleSelectPreset(p.min)}
-                    className="py-1.5 px-2 rounded-lg text-[11px] font-medium border transition-colors"
-                    style={{
-                      backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--pill-bg)',
-                      borderColor: isActive ? 'var(--accent-border)' : 'var(--border-hairline)',
-                      color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                    }}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => {
-                  isScrubbingRef.current = false;
-                  setPreviewMinutes(null);
-                }}
-                className="py-1.5 px-2 rounded-lg text-[11px] font-medium border transition-colors"
-                style={{
-                  backgroundColor: !isPreview ? 'var(--accent-soft)' : 'var(--pill-bg)',
-                  borderColor: !isPreview ? 'var(--accent-border)' : 'var(--border-hairline)',
-                  color: !isPreview ? 'var(--accent)' : 'var(--text-secondary)',
-                }}
-              >
-                Live
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Extended Lunar Illumination & Horizon Strip */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            {moon ? (
-              <MoonPhaseDisc
-                phase={moon.phase}
-                illumination={moon.illumination}
-                phaseName={moon.phaseName}
-                latitude={moon.latitude ?? 0}
-                size={52}
-              />
-            ) : (
-              <div
-                className="w-[52px] h-[52px] rounded-full flex items-center justify-center shrink-0 border"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-hairline)',
-                  color: 'var(--text-tertiary)',
-                }}
-                aria-hidden="true"
-              >
-                <LuMoon size={20} />
-              </div>
-            )}
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                <LuMoon size={12} aria-hidden="true" />
-                <span>Lunar cycle</span>
-              </div>
-              <div className="text-sm sm:text-base font-semibold tabular-nums mt-0.5 truncate" style={{ color: 'var(--text-primary)' }}>
-                {moon ? `${moon.illumination}% illuminated` : 'Loading lunar telemetry'}
-              </div>
-              <div className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
-                {moon
-                  ? `${moon.phaseName}${moon.ageDays != null ? ` · ${moon.ageDays}d` : ''}${moon.nextFullMoon ? ` · Full ${moon.nextFullMoon}` : ''}`
-                  : 'Calculating lunar phase'}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end gap-1 shrink-0">
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border tabular-nums"
-              style={{
-                backgroundColor: shownMoonUp ? 'rgba(56, 189, 248, 0.12)' : 'var(--pill-bg)',
-                borderColor: shownMoonUp ? 'rgba(56, 189, 248, 0.30)' : 'var(--border-hairline)',
-                color: shownMoonUp ? 'var(--accent-cyan)' : 'var(--text-secondary)',
-              }}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: shownMoonUp ? 'var(--accent-cyan)' : 'var(--text-tertiary)' }}
-              />
-              {shownMoonUp
-                ? `Above horizon${!isPreview && moon?.altitudeDeg != null ? ` · ${Math.round(moon.altitudeDeg)}°` : ''}`
-                : moonCountdown
-                  ? `Rises in ${moonCountdown}`
-                  : 'Below horizon'}
-            </span>
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: isMoonUp ? 'var(--accent-cyan)' : 'var(--text-tertiary)' }}
+            />
+            {isMoonUp
+              ? `Above horizon${moon?.altitudeDeg != null ? ` · ${Math.round(moon.altitudeDeg)}°` : ''}`
+              : moonCountdown
+                ? `Rises in ${moonCountdown}`
+                : 'Below horizon'}
+          </span>
 
-            {!isPreview && shownMoonUp && moonCountdown && (
-              <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-                Sets in {moonCountdown}
-              </span>
-            )}
-          </div>
+          {isMoonUp && moonCountdown && (
+            <span className="text-[11px] tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+              Sets in {moonCountdown}
+            </span>
+          )}
         </div>
       </div>
     </div>
