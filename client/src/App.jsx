@@ -6,11 +6,13 @@ import { APP_NAME, APP_TAGLINE } from './config';
 import { useWeather } from './hooks/useWeather';
 import { useHazards } from './hooks/useHazards';
 import { useAccuWeather } from './hooks/useAccuWeather';
+import { useMarine } from './hooks/useMarine';
 import { useGeolocation } from './hooks/useGeolocation';
 import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useWeatherChangeBriefs } from './hooks/useWeatherChangeBriefs';
 import { getWeatherInfo } from './utils/weatherCodes';
 import { getAtmosphereCue } from './utils/weatherChangeRules';
+import { clockTime, computeSkyState, toWallClockHHmm } from './utils/skyMotion';
 import { requestFreshFetch, reverseGeocode } from './lib/api';
 import useAppStore from './stores/appStore';
 
@@ -37,12 +39,15 @@ function App() {
   const isLocationsOpen = useAppStore((s) => s.isLocationsOpen);
   const setLocationsOpen = useAppStore((s) => s.setLocationsOpen);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
+  const skyTimeMinutes = useAppStore((s) => s.skyTimeMinutes);
+  const setSkyTimeMinutes = useAppStore((s) => s.setSkyTimeMinutes);
   const queryClient = useQueryClient();
 
-  useLayoutEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.style.colorScheme = theme;
-  }, [theme]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const { position } = useGeolocation();
   const hasInitializedGeo = useRef(false);
@@ -67,11 +72,47 @@ function App() {
   const { data: weather, isLoading, error: weatherError, refetch: refetchWeather } = useWeather();
   const { data: hazardData, isError: isHazardsError, refetch: refetchHazards } = useHazards();
   const { data: accuWeather } = useAccuWeather();
+  const { data: marineData } = useMarine();
+
+  const skyState = useMemo(() => {
+    const isInteractive = skyTimeMinutes != null;
+    const sunrise = weather?.daily?.sunrise?.[0];
+    const sunset = weather?.daily?.sunset?.[0];
+    const moonrise = marineData?.moon?.moonrise;
+    const moonset = marineData?.moon?.moonset;
+    return computeSkyState({
+      sunrise: isInteractive ? toWallClockHHmm(sunrise, weather?.timezone) : sunrise,
+      sunset: isInteractive ? toWallClockHHmm(sunset, weather?.timezone) : sunset,
+      moonrise: isInteractive ? toWallClockHHmm(moonrise, weather?.timezone) : moonrise,
+      moonset: isInteractive ? toWallClockHHmm(moonset, weather?.timezone) : moonset,
+      now: isInteractive ? clockTime(skyTimeMinutes) : new Date(nowMs),
+      timeZone: weather?.timezone,
+    });
+  }, [
+    skyTimeMinutes,
+    weather?.daily?.sunrise,
+    weather?.daily?.sunset,
+    weather?.timezone,
+    marineData?.moon?.moonrise,
+    marineData?.moon?.moonset,
+    nowMs,
+  ]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.style.colorScheme = theme;
+    root.setAttribute('data-sky-phase', skyState.phase);
+    root.style.setProperty('--sky-dawn', skyState.dawn.toFixed(3));
+    root.style.setProperty('--sky-dusk', skyState.dusk.toFixed(3));
+    root.style.setProperty('--sky-night', skyState.night.toFixed(3));
+  }, [theme, skyState]);
 
   const [refreshGeneration, setRefreshGeneration] = useState(0);
 
   const handleRefreshCurrent = useCallback(async () => {
     setSelectedHourOffset(null);
+    setSkyTimeMinutes(null);
     requestFreshFetch(3000);
     await Promise.all([
       refetchWeather(),
@@ -81,7 +122,7 @@ function App() {
       queryClient.invalidateQueries({ queryKey: ['marine'] }),
     ]);
     setRefreshGeneration((g) => g + 1);
-  }, [setSelectedHourOffset, refetchWeather, refetchHazards, queryClient]);
+  }, [setSelectedHourOffset, setSkyTimeMinutes, refetchWeather, refetchHazards, queryClient]);
 
   const { pullDistance, status: refreshStatus, progress: refreshProgress, triggerRefresh } = usePullToRefresh(
     handleRefreshCurrent,
@@ -148,7 +189,11 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col relative overflow-x-hidden">
-        <HorizonBackdrop isDay={weatherInfo.isDay} ambientKey={weatherInfo.ambientKey} />
+        <HorizonBackdrop
+          isDay={skyTimeMinutes != null ? skyState.sun.up : weatherInfo.isDay}
+          ambientKey={weatherInfo.ambientKey}
+          skyState={skyState}
+        />
 
         <TopNav
           onRefresh={triggerRefresh}
@@ -232,6 +277,9 @@ function App() {
                 isHazardsError={isHazardsError}
                 refetchHazards={refetchHazards}
                 accuWeather={accuWeather}
+                marineData={marineData}
+                skyState={skyState}
+                nowMs={nowMs}
                 location={location}
                 units={units}
                 onOpenExplore={() => setActiveView('explore')}

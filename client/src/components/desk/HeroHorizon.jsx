@@ -1,6 +1,7 @@
 import { LuClock, LuDroplets, LuMapPin, LuRotateCcw, LuShieldAlert, LuSunMedium } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import { formatTemp, formatTempFull, formatTime, getHourlyStartIndex } from '../../utils/formatters';
+import { minutes } from '../../utils/skyMotion';
 import { getWeatherInfo } from '../../utils/weatherCodes';
 import WeatherIcon from '../ui/WeatherIcon';
 
@@ -50,9 +51,11 @@ function deriveNextChange(hourly, currentTemp, units) {
  * HeroHorizon — Primary weather anchor with scrubbed-hour preview,
  * AccuWeather MinuteCast 120m nowcast, RealFeel Shade, and active hazard pill.
  */
-export default function HeroHorizon({ current, daily, hourly, location, units, hazardData, accuWeather, updatedAt }) {
+export default function HeroHorizon({ current, daily, hourly, location, units, hazardData, accuWeather, skyState, timezone, updatedAt }) {
   const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
+  const skyTimeMinutes = useAppStore((s) => s.skyTimeMinutes);
+  const setSkyTimeMinutes = useAppStore((s) => s.setSkyTimeMinutes);
 
   if (!current) {
     return (
@@ -65,16 +68,42 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
   }
 
   const startIdx = getHourlyStartIndex(hourly);
-  const isScrubbing = selectedHourOffset != null && selectedHourOffset > 0 && hourly?.time?.[startIdx + selectedHourOffset];
-  const scrubIdx = isScrubbing ? startIdx + selectedHourOffset : null;
+  const isHourScrub = selectedHourOffset != null && selectedHourOffset > 0 && hourly?.time?.[startIdx + selectedHourOffset];
+  const isSkyScrub = skyTimeMinutes != null;
 
+  let scrubIdx = isHourScrub ? startIdx + selectedHourOffset : null;
+  if (scrubIdx == null && isSkyScrub && hourly?.time?.length) {
+    let bestIdx = null;
+    let bestDiff = 9999;
+    const end = Math.min(hourly.time.length, startIdx + 24);
+    for (let idx = startIdx; idx < end; idx += 1) {
+      try {
+        const hrMin = minutes(hourly.time[idx], timezone);
+        const rawDiff = Math.abs(hrMin - skyTimeMinutes);
+        const circDiff = Math.min(rawDiff, 1440 - rawDiff);
+        if (circDiff < bestDiff) {
+          bestDiff = circDiff;
+          bestIdx = idx;
+        }
+      } catch {
+        // Ignore unparseable hour entry
+      }
+    }
+    if (bestIdx != null && bestDiff <= 90) {
+      scrubIdx = bestIdx;
+    }
+  }
+
+  const isScrubbing = isHourScrub || isSkyScrub;
   const displayTemp = scrubIdx != null ? hourly.temperature_2m?.[scrubIdx] : current.temperature_2m;
   const displayCode = scrubIdx != null ? (hourly.weather_code?.[scrubIdx] ?? current.weather_code) : current.weather_code;
   const displayTime = scrubIdx != null ? hourly.time?.[scrubIdx] : null;
   const displayHourNum = displayTime ? new Date(displayTime).getHours() : null;
-  const isDay = scrubIdx != null
-    ? (displayHourNum >= 6 && displayHourNum < 19)
-    : (current.is_day ?? true);
+  const isDay = isSkyScrub && skyState
+    ? skyState.sun.up
+    : scrubIdx != null
+      ? (displayHourNum >= 6 && displayHourNum < 19)
+      : (current.is_day ?? true);
 
   const info = getWeatherInfo(displayCode, isDay);
   const highTemp = daily?.temperature_2m_max?.[0];
@@ -123,8 +152,11 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
           {isScrubbing && (
             <button
               type="button"
-              onClick={() => setSelectedHourOffset(null)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer"
+              onClick={() => {
+                setSelectedHourOffset(null);
+                setSkyTimeMinutes(null);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer tabular-nums"
               style={{
                 backgroundColor: 'var(--accent-soft)',
                 borderColor: 'var(--accent-border)',
@@ -132,7 +164,11 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
               }}
             >
               <LuRotateCcw size={12} aria-hidden="true" />
-              <span>{formatTime(displayTime)} · Live</span>
+              <span>
+                {isSkyScrub && skyState
+                  ? `${skyState.nowLabel} · Live`
+                  : `${formatTime(displayTime)} · Live`}
+              </span>
             </button>
           )}
 

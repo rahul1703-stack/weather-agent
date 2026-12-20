@@ -14,16 +14,18 @@ import {
  * AtmosphereSkyCard — Compound instrument card for Wind + Compass, Pressure,
  * UV Index, and animated Sunrise/Sunset + Moon Trajectory stage with Lunar Telemetry.
  */
-export default function AtmosphereSkyCard({ current, daily, units, marineData, timezone }) {
+export default function AtmosphereSkyCard({ current, daily, units, marineData, timezone, skyState, nowMs: nowProp }) {
   const windUnit = useAppStore((s) => s.windUnit);
   const pressureUnit = useAppStore((s) => s.pressureUnit);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [localNowMs, setLocalNowMs] = useState(() => Date.now());
+  const nowMs = nowProp ?? localNowMs;
 
-  // Keep Sun Arc and Moonrise/Moonset live status synced to the wall clock
+  // Keep local fallback wall clock synced if parent prop is omitted
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    if (nowProp != null) return undefined;
+    const id = window.setInterval(() => setLocalNowMs(Date.now()), 30000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [nowProp]);
 
   const windSpeed = current?.wind_speed_10m;
   const windGusts = current?.wind_gusts_10m;
@@ -149,6 +151,7 @@ export default function AtmosphereSkyCard({ current, daily, units, marineData, t
         sunset={sunset}
         moon={moon}
         timezone={timezone}
+        skyState={skyState}
         nowMs={nowMs}
       />
     </section>

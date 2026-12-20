@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import useAppStore from '../../stores/appStore';
 import { fetchAccuWeatherHistorical } from '../../lib/api';
 import { formatTemp, formatTime, formatWind, getHourlyStartIndex } from '../../utils/formatters';
+import { minutes } from '../../utils/skyMotion';
 import WeatherIcon from '../ui/WeatherIcon';
 
 function CustomChartTooltip({ active, payload, units, windUnit }) {
@@ -40,11 +41,12 @@ function CustomChartTooltip({ active, payload, units, windUnit }) {
  * HourlyScrubber — 24h interactive hourly timeline & Recharts trend curve,
  * with optional AccuWeather 72h outlook and lazy-fetched 24h observed history.
  */
-export default function HourlyScrubber({ hourly, units, accuWeather }) {
+export default function HourlyScrubber({ hourly, units, accuWeather, timezone }) {
   const location = useAppStore((s) => s.location);
   const windUnit = useAppStore((s) => s.windUnit);
   const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
+  const setSkyTimeMinutes = useAppStore((s) => s.setSkyTimeMinutes);
   const [mode, setMode] = useState('next24'); // 'next24' | 'accu72' | 'history24'
 
   const { data: historicalData, isLoading: isHistLoading } = useQuery({
@@ -55,15 +57,17 @@ export default function HourlyScrubber({ hourly, units, accuWeather }) {
     retry: 1,
   });
 
+  const startIdx = useMemo(() => getHourlyStartIndex(hourly), [hourly]);
+
   const next24 = useMemo(() => {
     if (!hourly?.time?.length) return [];
-    const startIdx = getHourlyStartIndex(hourly);
     return hourly.time.slice(startIdx, startIdx + 24).map((t, i) => {
       const idx = startIdx + i;
       const hr = new Date(t).getHours();
       return {
         offset: i,
         time: i === 0 ? 'Now' : formatTime(t, true),
+        rawIso: t,
         isDay: hr >= 6 && hr < 19,
         temp: hourly.temperature_2m?.[idx] != null ? Math.round(hourly.temperature_2m[idx]) : 0,
         rawTemp: hourly.temperature_2m?.[idx],
@@ -72,7 +76,7 @@ export default function HourlyScrubber({ hourly, units, accuWeather }) {
         weatherCode: hourly.weather_code?.[idx] ?? 0,
       };
     });
-  }, [hourly]);
+  }, [hourly, startIdx]);
 
   const accu72 = useMemo(() => {
     const list = accuWeather?.forecast72Hr;
@@ -106,9 +110,26 @@ export default function HourlyScrubber({ hourly, units, accuWeather }) {
   const activeOffset = mode === 'next24' && selectedHourOffset != null && selectedHourOffset < next24.length ? selectedHourOffset : 0;
   const activeItem = activeData[activeOffset] || activeData[0];
 
+  const syncOffsetAndSky = (nextOffset) => {
+    if (nextOffset == null || nextOffset <= 0) {
+      setSelectedHourOffset(null);
+      setSkyTimeMinutes(null);
+      return;
+    }
+    setSelectedHourOffset(nextOffset);
+    const iso = hourly?.time?.[startIdx + nextOffset];
+    if (iso) {
+      try {
+        setSkyTimeMinutes(minutes(iso, timezone));
+      } catch {
+        // Ignore unparseable timestamp
+      }
+    }
+  };
+
   const handleSelect = (offset) => {
     if (mode !== 'next24') return;
-    setSelectedHourOffset(offset <= 0 || offset === selectedHourOffset ? null : offset);
+    syncOffsetAndSky(offset <= 0 || offset === selectedHourOffset ? null : offset);
   };
 
   if (next24.length === 0) {
@@ -129,7 +150,7 @@ export default function HourlyScrubber({ hourly, units, accuWeather }) {
           {mode === 'next24' && selectedHourOffset != null && selectedHourOffset > 0 && activeItem && (
             <button
               type="button"
-              onClick={() => setSelectedHourOffset(null)}
+              onClick={() => syncOffsetAndSky(null)}
               className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border cursor-pointer tabular-nums"
               style={{
                 backgroundColor: 'var(--accent-soft)',
@@ -239,7 +260,7 @@ export default function HourlyScrubber({ hourly, units, accuWeather }) {
                 margin={{ top: 8, right: 12, left: 12, bottom: 0 }}
                 onClick={(state) => {
                   if (mode === 'next24' && state && typeof state.activeTooltipIndex === 'number') {
-                    setSelectedHourOffset(state.activeTooltipIndex === 0 ? null : state.activeTooltipIndex);
+                    syncOffsetAndSky(state.activeTooltipIndex === 0 ? null : state.activeTooltipIndex);
                   }
                 }}
               >

@@ -1,5 +1,4 @@
 import ErrorBoundary from '../common/ErrorBoundary';
-import { useMarine } from '../../hooks/useMarine';
 import HeroHorizon from '../desk/HeroHorizon';
 import EmbeddedRadarPanel from '../desk/EmbeddedRadarPanel';
 import HourlyScrubber from '../desk/HourlyScrubber';
@@ -8,6 +7,7 @@ import ComfortHealthCard from '../desk/ComfortHealthCard';
 import AtmosphereSkyCard from '../desk/AtmosphereSkyCard';
 import HazardsFeedCard from '../desk/HazardsFeedCard';
 import RegionalMarineCard from '../desk/RegionalMarineCard';
+import { useMarine } from '../../hooks/useMarine';
 
 /**
  * ForecastDesk — Asymmetric Forecast Desk workspace.
@@ -19,11 +19,15 @@ export default function ForecastDesk({
   isHazardsError,
   refetchHazards,
   accuWeather,
+  marineData: marineProp,
+  skyState,
+  nowMs,
   location,
   units,
   onOpenExplore,
 }) {
-  const { data: marineData, isLoading: isMarineLoading } = useMarine();
+  const { data: marineQuery, isLoading: isMarineLoading } = useMarine();
+  const marineData = marineProp ?? marineQuery;
 
   const current = weather?.current;
   const hourly = weather?.hourly;
@@ -43,6 +47,8 @@ export default function ForecastDesk({
               units={units}
               hazardData={hazardData}
               accuWeather={accuWeather}
+              skyState={skyState}
+              timezone={weather?.timezone}
               updatedAt={weather?.meta?.cachedAt || current?.time}
             />
           </ErrorBoundary>
@@ -60,7 +66,7 @@ export default function ForecastDesk({
 
       {/* Row 2: Hourly Timeline Scrubber */}
       <ErrorBoundary name="Hourly timeline">
-        <HourlyScrubber hourly={hourly} units={units} accuWeather={accuWeather} />
+        <HourlyScrubber hourly={hourly} units={units} accuWeather={accuWeather} timezone={weather?.timezone} />
       </ErrorBoundary>
 
       {/* Row 3: 7-Day / 15-Day Outlook */}
@@ -86,6 +92,8 @@ export default function ForecastDesk({
             units={units}
             marineData={marineData}
             timezone={weather?.timezone}
+            skyState={skyState}
+            nowMs={nowMs}
           />
         </ErrorBoundary>
       </div>

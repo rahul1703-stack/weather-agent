@@ -40,6 +40,32 @@
   --shadow-overlay: 0 16px 40px -12px rgba(15, 23, 42, 0.18);
 
   --horizon-wash: radial-gradient(90% 420px at 50% -80px, rgba(14, 165, 233, 0.12), transparent 72%);
+
+  /* Theme-aware 2D SVG icon palette (high-contrast on light surfaces) */
+  --icon-cloud-fill: #c7d5e8;
+  --icon-cloud-stroke: #64748b;
+  --icon-mist-stroke: #475569;
+  --icon-snow-fill: #0284c7;
+  --icon-moon-fill: #0284c7;
+  --icon-sun-fill: #ea8c00;
+  --icon-rain-stroke: #0369a1;
+  --icon-ink-stroke: #334155;
+
+  /* 2D MoonPhaseDisc palette */
+  --moon-disc-lit-start: #fde68a;
+  --moon-disc-lit-mid: #cbd5e1;
+  --moon-disc-lit-end: #94a3b8;
+  --moon-disc-shadow-start: #334155;
+  --moon-disc-shadow-end: #1e293b;
+  --moon-disc-crater: #475569;
+  --moon-disc-halo: #d97706;
+  --moon-disc-rim: rgba(15, 23, 42, 0.36);
+
+  /* Live solar/lunar coupling defaults */
+  --sky-dawn: 0;
+  --sky-dusk: 0;
+  --sky-night: 0;
+  --hero-sky-wash: linear-gradient(155deg, rgba(14, 165, 233, 0.10) 0%, rgba(251, 191, 36, 0.05) 38%, transparent 64%);
 }
 
 [data-theme="dark"] {
@@ -73,6 +99,27 @@
   --shadow-overlay: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
 
   --horizon-wash: radial-gradient(90% 460px at 50% -100px, rgba(56, 189, 248, 0.13), transparent 72%);
+
+  /* Dark-surface 2D SVG icon palette */
+  --icon-cloud-fill: #f0f5ff;
+  --icon-cloud-stroke: rgba(148, 163, 184, 0.25);
+  --icon-mist-stroke: #cbd5e1;
+  --icon-snow-fill: #86c3db;
+  --icon-moon-fill: #72b9d5;
+  --icon-sun-fill: #f8af18;
+  --icon-rain-stroke: #38bdf8;
+  --icon-ink-stroke: #cbd5e1;
+
+  --moon-disc-lit-start: #fef9c3;
+  --moon-disc-lit-mid: #e2e8f0;
+  --moon-disc-lit-end: #94a3b8;
+  --moon-disc-shadow-start: #1e293b;
+  --moon-disc-shadow-end: #0f172a;
+  --moon-disc-crater: #475569;
+  --moon-disc-halo: #fef08a;
+  --moon-disc-rim: rgba(226, 232, 240, 0.24);
+
+  --hero-sky-wash: linear-gradient(155deg, rgba(56, 189, 248, 0.13) 0%, transparent 56%);
 }
 
 /* Weather-reactive atmospheric horizon hues */
@@ -141,7 +188,66 @@ input {
   pointer-events: none;
   background-color: var(--bg-canvas);
   background-image: var(--horizon-wash);
-  transition: background-image 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-image 500ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease;
+}
+
+.horizon-sky-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 700ms ease;
+}
+
+.horizon-sky-layer.is-dawn {
+  opacity: var(--sky-dawn);
+  background-image: radial-gradient(92% 480px at 30% -80px, rgba(251, 146, 60, 0.22), rgba(244, 114, 182, 0.12) 48%, transparent 78%);
+}
+
+.horizon-sky-layer.is-dusk {
+  opacity: var(--sky-dusk);
+  background-image: radial-gradient(92% 480px at 72% -80px, rgba(245, 158, 11, 0.20), rgba(139, 92, 246, 0.14) 50%, transparent 78%);
+}
+
+.horizon-sky-layer.is-night {
+  opacity: var(--sky-night);
+  background-image: radial-gradient(95% 500px at 50% -90px, rgba(30, 58, 138, 0.16), rgba(14, 116, 144, 0.08) 54%, transparent 80%);
+}
+
+[data-theme="dark"] .horizon-sky-layer.is-dawn {
+  background-image: radial-gradient(92% 480px at 30% -90px, rgba(251, 146, 60, 0.18), rgba(184, 131, 133, 0.14) 50%, transparent 78%);
+}
+
+[data-theme="dark"] .horizon-sky-layer.is-dusk {
+  background-image: radial-gradient(92% 480px at 72% -90px, rgba(249, 115, 22, 0.16), rgba(169, 101, 124, 0.16) 50%, transparent 78%);
+}
+
+[data-theme="dark"] .horizon-sky-layer.is-night {
+  background-image: radial-gradient(95% 520px at 50% -100px, rgba(30, 64, 175, 0.22), rgba(15, 23, 42, 0.18) 56%, transparent 82%);
+}
+
+/* Whole-app sky phase accents synced with Sunrise & Sunset arc */
+[data-sky-phase="dawn"] {
+  --hero-sky-wash: linear-gradient(155deg, rgba(251, 146, 60, 0.16) 0%, rgba(244, 114, 182, 0.09) 42%, transparent 68%);
+}
+
+[data-sky-phase="dusk"] {
+  --hero-sky-wash: linear-gradient(155deg, rgba(245, 158, 11, 0.16) 0%, rgba(168, 85, 247, 0.10) 42%, transparent 68%);
+}
+
+[data-sky-phase="night"] {
+  --hero-sky-wash: linear-gradient(155deg, rgba(30, 58, 138, 0.15) 0%, rgba(14, 165, 233, 0.08) 44%, transparent 68%);
+}
+
+[data-theme="dark"][data-sky-phase="dawn"] {
+  --hero-sky-wash: linear-gradient(155deg, rgba(251, 146, 60, 0.17) 0%, rgba(184, 131, 133, 0.10) 44%, transparent 70%);
+}
+
+[data-theme="dark"][data-sky-phase="dusk"] {
+  --hero-sky-wash: linear-gradient(155deg, rgba(169, 101, 124, 0.18) 0%, rgba(88, 109, 179, 0.12) 44%, transparent 70%);
+}
+
+[data-theme="dark"][data-sky-phase="night"] {
+  --hero-sky-wash: linear-gradient(155deg, rgba(30, 64, 175, 0.22) 0%, rgba(15, 23, 42, 0.12) 46%, transparent 70%);
 }
 
 /* Primary surface panel */
@@ -161,10 +267,11 @@ input {
 /* Hero atmospheric accent panel */
 .hero-horizon-panel {
   background-color: var(--bg-surface);
-  background-image: linear-gradient(155deg, var(--accent-soft) 0%, transparent 56%);
+  background-image: var(--hero-sky-wash);
   border: 1px solid var(--border-hairline);
   border-radius: 16px;
   box-shadow: var(--shadow-card);
+  transition: background-image 600ms ease, border-color 450ms ease;
 }
 
 /* Top Navigation Bar */
@@ -432,7 +539,7 @@ input {
   display: none !important;
 }
 
-/* Animated Sun & Moon Horizon Card (integrated from Sunrise-card) */
+/* Animated Sun & Moon Horizon Card (synced with Light & Dark themes) */
 .sky-motion-shell {
   border-radius: 14px;
   border: 1px solid var(--border-hairline);
@@ -443,6 +550,14 @@ input {
 .sky-motion-stage {
   position: relative;
   isolation: isolate;
+  color: #0f172a;
+  background: linear-gradient(180deg, #b5d9fc 0%, #dceeff 60%, #edf6ff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: color 500ms ease;
+}
+
+.sky-motion-stage.is-night-ink,
+[data-theme="dark"] .sky-motion-stage {
   color: #ffffff;
   background: linear-gradient(180deg, #5f92d6 0%, #3a619e 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
@@ -454,12 +569,14 @@ input {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: rgba(255, 255, 255, 0.05);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
+.sky-motion-stage.is-night-ink::after,
 [data-theme="dark"] .sky-motion-stage::after {
   background: rgba(12, 36, 78, 0.16);
+  border-bottom-color: rgba(255, 255, 255, 0.2);
 }
 
 .sky-layer {
@@ -468,18 +585,30 @@ input {
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 900ms ease;
+  transition: opacity 700ms ease;
 }
 
 .sky-layer.is-dawn {
-  background: linear-gradient(180deg, #6e88ce 0%, #b88385 100%);
+  background: linear-gradient(180deg, #c7d2fe 0%, #f6d3c7 56%, #fef2dc 100%);
 }
 
 .sky-layer.is-dusk {
-  background: linear-gradient(180deg, #556ab1 0%, #a9657c 100%);
+  background: linear-gradient(180deg, #c4b5fd 0%, #f5c6d6 54%, #fde7c7 100%);
 }
 
 .sky-layer.is-night {
+  background: linear-gradient(180deg, #172e5c 0%, #0b1b3a 100%);
+}
+
+[data-theme="dark"] .sky-layer.is-dawn {
+  background: linear-gradient(180deg, #6e88ce 0%, #b88385 100%);
+}
+
+[data-theme="dark"] .sky-layer.is-dusk {
+  background: linear-gradient(180deg, #556ab1 0%, #a9657c 100%);
+}
+
+[data-theme="dark"] .sky-layer.is-night {
   background: linear-gradient(180deg, #193160 0%, #0b1c3d 100%);
 }
 

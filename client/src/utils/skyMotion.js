@@ -125,6 +125,7 @@ export function computeSkyState({ sunrise, sunset, moonrise, moonset, now = new 
     dawn,
     dusk,
     night,
+    phase: night >= 0.45 ? 'night' : dawn >= dusk && dawn > 0.2 ? 'dawn' : dusk > dawn && dusk > 0.2 ? 'dusk' : 'day',
     nowLabel: clockTime(timeMin),
     labels: {
       sunrise: sunrise ? toWallClockHHmm(sunrise, timeZone) : '--:--',
@@ -133,6 +134,29 @@ export function computeSkyState({ sunrise, sunset, moonrise, moonset, now = new 
       moonset: moonset ? toWallClockHHmm(moonset, timeZone) : '--:--',
     },
   };
+}
+
+/**
+ * Derive dynamic Sunrise / Solar Noon / Sunset / Night minute presets from API times.
+ */
+export function getSkyPresets(sunrise, sunset, timeZone) {
+  let riseMin = 390;
+  let setMin = 1080;
+  try {
+    if (sunrise) riseMin = minutes(sunrise, timeZone);
+    if (sunset) setMin = minutes(sunset, timeZone);
+  } catch {
+    // Keep sensible defaults while loading
+  }
+  const span = setMin >= riseMin ? setMin - riseMin : setMin + 1440 - riseMin;
+  const noonMin = Math.round(riseMin + span / 2) % 1440;
+  const nightMin = (setMin + 150) % 1440;
+  return [
+    { id: 'dawn', label: 'Sunrise', min: riseMin },
+    { id: 'noon', label: 'Noon', min: noonMin },
+    { id: 'dusk', label: 'Sunset', min: setMin },
+    { id: 'night', label: 'Night', min: nightMin },
+  ];
 }
 
 /**

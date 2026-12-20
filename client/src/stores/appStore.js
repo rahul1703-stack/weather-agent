@@ -28,7 +28,7 @@ const useAppStore = create((set, get) => ({
   // Current location
   location: loadFromStorage('location', DEFAULTS.location),
   setLocation: (location) => {
-    set({ location, selectedHourOffset: null });
+    set({ location, selectedHourOffset: null, skyTimeMinutes: null });
     saveToStorage('location', location);
   },
 
@@ -104,6 +104,10 @@ const useAppStore = create((set, get) => ({
   // Shared hourly timeline selection (0..23 offset from current hour, null = live)
   selectedHourOffset: null,
   setSelectedHourOffset: (offset) => set({ selectedHourOffset: offset }),
+
+  // Shared interactive sky time-of-day in minutes (0..1439, null = synced live clock)
+  skyTimeMinutes: null,
+  setSkyTimeMinutes: (skyTimeMinutes) => set({ skyTimeMinutes }),
 
   // Saved Locations Drawer UI state
   isLocationsOpen: false,

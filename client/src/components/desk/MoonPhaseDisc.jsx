@@ -1,6 +1,9 @@
+import { useId } from 'react';
+
 /**
  * MoonPhaseDisc — Real-time 2D SVG lunar disc shaded by continuous astronomical phase (0..1).
- * Renders earthshine on the unlit portion, subtle mare surface detail, and hemisphere orientation.
+ * Renders earthshine on the unlit portion, subtle mare surface detail, hemisphere orientation,
+ * and theme-aware contrast across both light and dark surfaces.
  */
 export default function MoonPhaseDisc({
   phase = 0.5,
@@ -9,6 +12,11 @@ export default function MoonPhaseDisc({
   latitude = 0,
   size = 64,
 }) {
+  const uid = useId().replace(/:/g, '');
+  const clipId = `moon-disc-clip-${uid}`;
+  const litGradId = `moon-lit-grad-${uid}`;
+  const shadowGradId = `moon-shadow-grad-${uid}`;
+
   const cx = 32;
   const cy = 32;
   const r = 26;
@@ -42,40 +50,40 @@ export default function MoonPhaseDisc({
       aria-label={`${phaseName}, ${illumination}% illuminated`}
     >
       <defs>
-        <clipPath id="moon-disc-clip">
+        <clipPath id={clipId}>
           <circle cx={cx} cy={cy} r={r} />
         </clipPath>
-        <radialGradient id="moon-lit-grad" cx="42%" cy="36%" r="65%">
-          <stop offset="0%" stopColor="#fef9c3" />
-          <stop offset="55%" stopColor="#e2e8f0" />
-          <stop offset="100%" stopColor="#94a3b8" />
+        <radialGradient id={litGradId} cx="42%" cy="36%" r="65%">
+          <stop offset="0%" stopColor="var(--moon-disc-lit-start)" />
+          <stop offset="55%" stopColor="var(--moon-disc-lit-mid)" />
+          <stop offset="100%" stopColor="var(--moon-disc-lit-end)" />
         </radialGradient>
-        <radialGradient id="moon-shadow-grad" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stopColor="#1e293b" />
-          <stop offset="100%" stopColor="#0f172a" />
+        <radialGradient id={shadowGradId} cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stopColor="var(--moon-disc-shadow-start)" />
+          <stop offset="100%" stopColor="var(--moon-disc-shadow-end)" />
         </radialGradient>
       </defs>
 
-      {/* Subtle atmospheric moon halo scaled by illumination */}
+      {/* Atmospheric moon halo scaled by illumination */}
       <circle
         cx={cx}
         cy={cy}
         r={r + 3.5}
         fill="none"
-        stroke="#fef08a"
-        strokeOpacity={0.08 + (illumination / 100) * 0.16}
+        stroke="var(--moon-disc-halo)"
+        strokeOpacity={0.14 + (illumination / 100) * 0.24}
         strokeWidth="3"
       />
 
-      <g clipPath="url(#moon-disc-clip)" transform={southernFlip}>
+      <g clipPath={`url(#${clipId})`} transform={southernFlip}>
         {/* Unlit earthshine hemisphere */}
-        <circle cx={cx} cy={cy} r={r} fill="url(#moon-shadow-grad)" />
+        <circle cx={cx} cy={cy} r={r} fill={`url(#${shadowGradId})`} />
 
         {/* Illuminated hemisphere */}
-        {litPath && <path d={litPath} fill="url(#moon-lit-grad)" />}
+        {litPath && <path d={litPath} fill={`url(#${litGradId})`} />}
 
         {/* Subtle lunar maria / crater texture across the disc */}
-        <g fill="#475569" fillOpacity="0.16">
+        <g fill="var(--moon-disc-crater)" fillOpacity="0.20">
           <circle cx="24" cy="23" r="5.2" />
           <circle cx="38" cy="20" r="3.6" />
           <circle cx="28" cy="34" r="6.4" />
@@ -91,8 +99,8 @@ export default function MoonPhaseDisc({
         cy={cy}
         r={r}
         fill="none"
-        stroke="var(--border-strong)"
-        strokeWidth="1"
+        stroke="var(--moon-disc-rim)"
+        strokeWidth="1.25"
       />
     </svg>
   );
