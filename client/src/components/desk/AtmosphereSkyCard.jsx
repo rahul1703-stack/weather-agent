@@ -1,30 +1,20 @@
 import { useEffect, useState } from 'react';
-import { LuCompass, LuGauge, LuMoon, LuSun, LuSunrise, LuSunset, LuWind } from 'react-icons/lu';
+import { LuCompass, LuGauge, LuSun, LuWind } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
-import MoonPhaseDisc from './MoonPhaseDisc';
+import SkyMotionCard from './SkyMotionCard';
 import {
   formatPressure,
-  formatTime,
   formatWind,
   formatWindDirection,
   getPressureInfo,
   getUVInfo,
 } from '../../utils/formatters';
 
-function formatCountdown(targetIso, nowMs) {
-  if (!targetIso) return null;
-  const diffMin = Math.round((new Date(targetIso).getTime() - nowMs) / 60000);
-  if (diffMin <= 0 || Number.isNaN(diffMin)) return null;
-  const h = Math.floor(diffMin / 60);
-  const m = diffMin % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
 /**
  * AtmosphereSkyCard — Compound instrument card for Wind + Compass, Pressure,
- * UV Index, Daylight Sun Arc, and Live Lunar Cycle (Moonrise/Moonset + 2D Disc).
+ * UV Index, and animated Sunrise/Sunset + Moon Trajectory stage with Lunar Telemetry.
  */
-export default function AtmosphereSkyCard({ current, daily, units, marineData }) {
+export default function AtmosphereSkyCard({ current, daily, units, marineData, timezone }) {
   const windUnit = useAppStore((s) => s.windUnit);
   const pressureUnit = useAppStore((s) => s.pressureUnit);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -50,7 +40,6 @@ export default function AtmosphereSkyCard({ current, daily, units, marineData })
   const sunset = daily?.sunset?.[0];
 
   let daylightLabel = '--';
-  let sunProgress = 0.5;
   if (sunrise && sunset) {
     const sr = new Date(sunrise).getTime();
     const ss = new Date(sunset).getTime();
@@ -58,25 +47,9 @@ export default function AtmosphereSkyCard({ current, daily, units, marineData })
     const hrs = Math.floor(diffMins / 60);
     const mins = diffMins % 60;
     daylightLabel = `${hrs}h ${mins}m daylight`;
-    sunProgress = Math.max(0, Math.min(1, (nowMs - sr) / Math.max(1, ss - sr)));
   }
 
   const moon = marineData?.moon;
-  const riseMs = moon?.moonrise ? new Date(moon.moonrise).getTime() : null;
-  const setMs = moon?.moonset ? new Date(moon.moonset).getTime() : null;
-  const isMoonUp =
-    riseMs != null && setMs != null && riseMs < setMs
-      ? nowMs >= riseMs && nowMs < setMs
-      : Boolean(moon?.isUp);
-
-  let moonProgress = 0;
-  if (isMoonUp && riseMs != null && setMs != null && setMs > riseMs) {
-    moonProgress = Math.max(0, Math.min(1, (nowMs - riseMs) / (setMs - riseMs)));
-  }
-
-  const moonCountdown = isMoonUp
-    ? formatCountdown(moon?.moonset, nowMs)
-    : formatCountdown(moon?.moonrise, nowMs);
 
   return (
     <section className="desk-panel p-5 flex flex-col gap-5" aria-label="Atmosphere and sky instruments">
@@ -170,114 +143,14 @@ export default function AtmosphereSkyCard({ current, daily, units, marineData })
         </div>
       </div>
 
-      {/* Sun Arc & Moon Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {/* Sun Arc */}
-        <div className="desk-subpanel p-3.5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            <span className="inline-flex items-center gap-1">
-              <LuSunrise size={13} aria-hidden="true" />
-              Sunrise {formatTime(sunrise)}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              Sunset {formatTime(sunset)}
-              <LuSunset size={13} aria-hidden="true" />
-            </span>
-          </div>
-
-          <svg viewBox="0 0 220 56" className="w-full h-12 overflow-visible" aria-hidden="true">
-            <line x1="12" y1="44" x2="208" y2="44" stroke="var(--separator)" strokeWidth="1" strokeDasharray="3 3" />
-            <path
-              d="M 12 44 Q 110 -12 208 44"
-              fill="none"
-              stroke="var(--accent)"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-            />
-            {(() => {
-              const t = sunProgress;
-              const x = (1 - t) * (1 - t) * 12 + 2 * (1 - t) * t * 110 + t * t * 208;
-              const y = (1 - t) * (1 - t) * 44 + 2 * (1 - t) * t * -12 + t * t * 44;
-              return <circle cx={x} cy={y} r="5" fill="var(--accent-yellow)" stroke="var(--bg-surface)" strokeWidth="1.5" />;
-            })()}
-          </svg>
-        </div>
-
-        {/* Live Moon Phase, Moonrise & Moonset */}
-        <div className="desk-subpanel p-3.5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
-              <LuMoon size={13} aria-hidden="true" />
-              <span>Lunar cycle</span>
-            </div>
-            {moon && (
-              <span
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border tabular-nums"
-                style={{
-                  backgroundColor: isMoonUp ? 'rgba(56, 189, 248, 0.12)' : 'var(--pill-bg)',
-                  borderColor: isMoonUp ? 'rgba(56, 189, 248, 0.30)' : 'var(--border-hairline)',
-                  color: isMoonUp ? 'var(--accent-cyan)' : 'var(--text-secondary)',
-                }}
-              >
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: isMoonUp ? 'var(--accent-cyan)' : 'var(--text-tertiary)' }}
-                />
-                {isMoonUp
-                  ? `Above horizon${moon.altitudeDeg != null ? ` · ${Math.round(moon.altitudeDeg)}°` : ''}`
-                  : moonCountdown
-                    ? `Rises in ${moonCountdown}`
-                    : 'Below horizon'}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-lg font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
-                {moon ? `${moon.illumination}% illuminated` : '--'}
-              </div>
-              <div className="text-xs mt-0.5 truncate" style={{ color: 'var(--text-secondary)' }}>
-                {moon ? `${moon.phaseName}${moon.ageDays != null ? ` · ${moon.ageDays}d` : ''}` : 'Calculating phase'}
-              </div>
-              {moon?.nextFullMoon && (
-                <div className="text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-                  Full moon {moon.nextFullMoon}
-                </div>
-              )}
-            </div>
-
-            {moon && (
-              <MoonPhaseDisc
-                phase={moon.phase}
-                illumination={moon.illumination}
-                phaseName={moon.phaseName}
-                latitude={moon.latitude ?? 0}
-                size={60}
-              />
-            )}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <div className="range-track w-full">
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${isMoonUp ? Math.max(4, Math.round(moonProgress * 100)) : 0}%`,
-                  backgroundColor: 'var(--accent-cyan)',
-                }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-[11px] tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-              <span>Moonrise {moon?.moonrise ? formatTime(moon.moonrise) : '--'}</span>
-              <span>
-                {isMoonUp && moonCountdown ? `Sets in ${moonCountdown} · ` : ''}
-                Moonset {moon?.moonset ? formatTime(moon.moonset) : '--'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Animated Sun & Moon Horizon Stage + Extended Lunar Telemetry */}
+      <SkyMotionCard
+        sunrise={sunrise}
+        sunset={sunset}
+        moon={moon}
+        timezone={timezone}
+        nowMs={nowMs}
+      />
     </section>
   );
 }

@@ -431,3 +431,124 @@ input {
 .leaflet-control-attribution {
   display: none !important;
 }
+
+/* Animated Sun & Moon Horizon Card (integrated from Sunrise-card) */
+.sky-motion-shell {
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface-2);
+  overflow: hidden;
+}
+
+.sky-motion-stage {
+  position: relative;
+  isolation: isolate;
+  color: #ffffff;
+  background: linear-gradient(180deg, #5f92d6 0%, #3a619e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.sky-motion-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] .sky-motion-stage::after {
+  background: rgba(12, 36, 78, 0.16);
+}
+
+.sky-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.sky-layer.is-dawn {
+  background: linear-gradient(180deg, #6e88ce 0%, #b88385 100%);
+}
+
+.sky-layer.is-dusk {
+  background: linear-gradient(180deg, #556ab1 0%, #a9657c 100%);
+}
+
+.sky-layer.is-night {
+  background: linear-gradient(180deg, #193160 0%, #0b1c3d 100%);
+}
+
+.sky-motion-stage:not(.is-ready) .sky-event-time,
+.sky-motion-stage:not(.is-ready) .sky-arc-svg {
+  opacity: 0;
+}
+
+.sky-motion-stage.is-enter .sky-event-time {
+  animation: skyReveal 500ms ease-out calc(180ms + var(--i, 0) * 90ms) backwards;
+}
+
+.sky-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sky-rays {
+  transform-origin: 0 0;
+}
+
+.sky-motion-stage.is-ready .sky-halo {
+  animation: skyBreathe 2s ease-in-out infinite alternate;
+}
+
+.sky-motion-stage.is-ready .sky-moon-halo {
+  animation-duration: 3s;
+}
+
+.sky-motion-stage.is-ready .sky-rays {
+  animation: skyTurn 60s linear infinite;
+}
+
+.sky-lunar-arc {
+  transition: stroke 900ms ease;
+}
+
+@keyframes skyReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes skyBreathe {
+  from {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 0.8;
+  }
+}
+
+@keyframes skyTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-layer,
+  .sky-lunar-arc {
+    transition: none;
+  }
+  .sky-motion-stage.is-ready .sky-halo,
+  .sky-motion-stage.is-ready .sky-rays,
+  .sky-motion-stage.is-enter .sky-event-time {
+    animation: none;
+  }
+}

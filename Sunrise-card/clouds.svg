@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="none">
+ <defs>
+  <filter id="mist" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+   <feTurbulence baseFrequency=".005 .017" numOctaves="6" type="fractalNoise" seed="21"/>
+   <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2 0 0 0 -.93"/>
+  </filter>
+  <radialGradient id="fade">
+   <stop stop-color="white"/>
+   <stop offset="1" stop-color="white" stop-opacity="0"/>
+  </radialGradient>
+  <mask id="mask">
+   <g fill="url(#fade)">
+    <ellipse cx="30" cy="120" rx="510" ry="155" transform="rotate(10 30 120)"/>
+    <ellipse cx="1200" cy="320" rx="490" ry="182" transform="rotate(-15 1200 320)"/>
+    <ellipse cx="50" cy="445" rx="460" ry="140"/>
+   </g>
+  </mask>
+ </defs>
+ <g mask="url(#mask)"><path filter="url(#mist)" d="M0 0h1280v720H0Z"/></g>
+</svg>

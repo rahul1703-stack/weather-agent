@@ -85,6 +85,7 @@ export default function ForecastDesk({
             daily={daily}
             units={units}
             marineData={marineData}
+            timezone={weather?.timezone}
           />
         </ErrorBoundary>
       </div>

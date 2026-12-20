@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Sunrise &amp; sunset · Test mode</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100svh; display: grid; place-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(#427bc5, #85b5eb 55%, #d9eaff 86%);
+    color: white;
+  }
+  .sky, .landscape { position: fixed; inset: 0; pointer-events: none; }
+  .sky { transition: opacity .9s ease; opacity: 0; }
+  .dawn { background: linear-gradient(#557cc4, #e7b1ab 72%, #ffe6b2); }
+  .dusk { background: linear-gradient(#354a90, #d88185 70%, #ffd694); }
+  .night { background: linear-gradient(#091731, #173665 65%, #4276a3); }
+  .clouds {
+    position: fixed; inset: 0; pointer-events: none;
+    background: url("clouds.svg") center / 100% 100%; opacity: .65;
+  }
+  .landscape {
+    top: auto; height: min(86svh, 82vw); transition: filter .9s;
+    background: url("landscape.svg") center bottom / 100% 100% no-repeat; }
+  main { position: relative; width: min(760px, calc(100% - 32px)); margin: 40px auto; }
+  button {
+    font: inherit; color: inherit; border: 0; cursor: pointer;
+    background: #ffffff1c; border-radius: 12px; padding: 8px 12px;
+  }
+  button:hover, button[aria-expanded="true"] { background: #ffffff30; }
+  :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+  #clock {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 0 13px; height: 36px; border-radius: 20px; border: 1px solid #ffffff38;
+    font-weight: 500; font-size: 15px; letter-spacing: .01em;
+  }
+  #clock[aria-expanded=true] .chevron { transform: rotate(180deg); }
+  #panel {
+    position: absolute; top: calc(100% + 12px); right: 0;
+    scroll-margin-bottom: 16px; width: min(326px, calc(100% - 16px)); border-radius: 22px;
+    font-size: 14px; font-weight: 500; background: #183765f5;
+    box-shadow: 0 12px 42px #09244940; border: 1px solid #ffffff40; padding: 18px;
+    backdrop-filter: blur(24px); font-variant-numeric: tabular-nums;
+  }
+  main:has(#panel:not([hidden]))::after { content: ""; position: absolute; top: 100%; height: 220px; width: 1px; }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+  .line button { flex: 1; padding: 9px 0; font-size: 13px; }
+  #panel strong { font-weight: 600; font-size: 16px; }
+  output { font-size: 18px; }
+  input { width: 100%; accent-color: #ffde73; margin: 12px 0; cursor: pointer; }
+  .actions { margin-top: 12px; }
+  .actions button { background: transparent; }
+  .actions button:hover { background: #ffffff18; }
+  button[aria-pressed=true] { color: #ffde73; }
+  @media (max-width: 420px) {
+    #clock { height: 32px; padding: 0 9px; font-size: 13px; gap: 5px; }
+    #clock svg:first-child { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sky, .landscape { transition: none; } }
+</style>
+<div class="clouds"></div>
+<div class="sky dawn"></div><div class="sky dusk"></div><div class="sky night"></div>
+<div class="landscape"></div>
+<main>
+  <sunrise-sunset>
+    <button id="clock" type="button" slot="controls" aria-expanded="false" aria-controls="panel" title="Change test time">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5"/><path d="M12 6v6l4 2"/>
+      </svg>
+      <span></span>
+      <svg class="chevron" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+    </button>
+  </sunrise-sunset>
+  <section id="panel" hidden aria-label="Test mode">
+    <div class="line"><label for="time"><strong>Test time</strong></label><output for="time"></output></div>
+    <input id="time" type="range" min="0" max="1439">
+    <div class="line">
+      <button data-at="06:40">Dawn</button>
+      <button data-at="12:17">Noon</button>
+      <button data-at="17:50">Dusk</button>
+      <button data-at="21:00">Night</button>
+    </div>
+    <div class="line actions">
+      <button id="live">Live clock</button>
+      <button id="replay">Replay</button>
+    </div>
+  </section>
+</main>
+<script type="module">
+  import "./dist/sunrise-sunset.js";
+  import { clockTime, minutes, sampleTimes, skyState } from "./dist/sky.js";
+
+  const card = document.querySelector("sunrise-sunset");
+  const clock = document.querySelector("#clock");
+  const panel = document.querySelector("#panel");
+  const slider = document.querySelector("#time");
+  const live = document.querySelector("#live");
+  let timer;
+
+  function display(time) {
+    clearTimeout(timer);
+    const now = time || clockTime(minutes(new Date()));
+    clock.querySelector("span").textContent = panel.querySelector("output").value = now;
+    clock.setAttribute("aria-label", `Change test time, ${now}`);
+    slider.value = minutes(now);
+    slider.setAttribute("aria-valuetext", now);
+    live.setAttribute("aria-pressed", String(!time));
+    const state = skyState({ ...sampleTimes, now });
+    document.querySelector(".landscape").style.filter = 'brightness(' + (1 - state.night * .66 - state.dusk * .26) + ')';
+    for (const key of ["dawn", "dusk", "night"]) {
+      document.querySelector("." + key).style.opacity = state[key];
+    }
+    if (!time) timer = setTimeout(() => display(), 60000 - Date.now() % 60000);
+  }
+
+  function setTime(now) {
+    card.props = { ...sampleTimes, now };
+    display(now);
+  }
+
+  function toggle(open) {
+    panel.hidden = !open;
+    clock.setAttribute("aria-expanded", String(open));
+    if (open) {
+      slider.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  clock.onclick = () => toggle(panel.hidden);
+  document.addEventListener("click", e => {
+    if (!clock.contains(e.target) && !panel.contains(e.target)) toggle(false);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !panel.hidden) { toggle(false); clock.focus(); }
+  });
+  slider.oninput = () => setTime(clockTime(+slider.value));
+  for (const button of panel.querySelectorAll("[data-at]")) {
+    button.onclick = () => { setTime(button.dataset.at); toggle(false); clock.focus(); };
+  }
+  live.onclick = () => { setTime(); toggle(false); clock.focus(); };
+  document.querySelector("#replay").onclick = () => { toggle(false); clock.focus(); card.replay(); };
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) display(card.props.now);
+  });
+  setTime("12:46");
+</script>
+</html>
