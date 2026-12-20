@@ -8,8 +8,6 @@ import {
   SUN_ARC_PATH,
   clockTime,
   computeSkyState,
-  getSkyPresets,
-  minutes,
   toWallClockHHmm,
   travel,
 } from '../../utils/skyMotion';
@@ -128,11 +126,6 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, skyStat
   const isInteractive = skyTimeMinutes != null;
   const nightInk = theme === 'dark' || skyState.night >= 0.45;
 
-  const presets = useMemo(
-    () => getSkyPresets(sunrise, sunset, timezone),
-    [sunrise, sunset, timezone]
-  );
-
   // Animate Sun & Moon curves + markers smoothly when API data, clock, or user scrub changes
   useEffect(() => {
     if (!ready) return undefined;
@@ -234,8 +227,6 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, skyStat
   const handlePointerUp = useCallback(() => {
     isDraggingRef.current = false;
   }, []);
-
-  const activeTimeMinutes = isInteractive ? skyTimeMinutes : minutes(new Date(nowMs), timezone);
 
   const riseMs = moon?.moonrise ? new Date(moon.moonrise).getTime() : null;
   const setMs = moon?.moonset ? new Date(moon.moonset).getTime() : null;
@@ -396,77 +387,9 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, skyStat
         </div>
       </div>
 
-      {/* Extended Lower Space: Interactive Sky Scrub Timeline + Lunar Phase Disc & Horizon Telemetry */}
-      <div className="p-3.5 sm:p-4 flex flex-col gap-3">
-        <div className="flex flex-col gap-2">
-          <input
-            type="range"
-            min={0}
-            max={1439}
-            value={activeTimeMinutes}
-            onPointerDown={() => {
-              isDraggingRef.current = true;
-            }}
-            onPointerUp={() => {
-              isDraggingRef.current = false;
-            }}
-            onChange={(e) => {
-              isDraggingRef.current = true;
-              setSelectedHourOffset(null);
-              setSkyTimeMinutes(Number(e.target.value));
-            }}
-            aria-label="Interactive time of day"
-            className="w-full h-1.5 accent-sky-500 cursor-pointer"
-          />
-
-          <div className="grid grid-cols-5 gap-1.5">
-            {presets.map((p) => {
-              const isActive = isInteractive && Math.abs(skyTimeMinutes - p.min) <= 5;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    isDraggingRef.current = false;
-                    setSelectedHourOffset(null);
-                    setSkyTimeMinutes(p.min);
-                  }}
-                  className="py-1 px-2 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer"
-                  style={{
-                    backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--pill-bg)',
-                    borderColor: isActive ? 'var(--accent-border)' : 'var(--border-hairline)',
-                    color: isActive ? 'var(--accent)' : 'var(--text-secondary)',
-                  }}
-                >
-                  {p.label}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => {
-                isDraggingRef.current = false;
-                setSelectedHourOffset(null);
-                setSkyTimeMinutes(null);
-              }}
-              className="py-1 px-2 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer"
-              style={{
-                backgroundColor: !isInteractive ? 'var(--accent-soft)' : 'var(--pill-bg)',
-                borderColor: !isInteractive ? 'var(--accent-border)' : 'var(--border-hairline)',
-                color: !isInteractive ? 'var(--accent)' : 'var(--text-secondary)',
-              }}
-            >
-              Live
-            </button>
-          </div>
-        </div>
-
-        {/* Extended Lunar Illumination & Horizon Strip */}
-        <div
-          className="pt-3 border-t flex items-center justify-between gap-3"
-          style={{ borderColor: 'var(--separator-light)' }}
-        >
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Extended Lunar Illumination & Horizon Strip */}
+      <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
             {moon ? (
               <MoonPhaseDisc
                 phase={moon.phase}
@@ -533,6 +456,5 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, skyStat
           </div>
         </div>
       </div>
-    </div>
   );
 }
