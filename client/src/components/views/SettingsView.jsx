@@ -128,7 +128,8 @@ export default function SettingsView() {
       </div>
 
       {/* Units */}
-      <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-4" aria-label="Units">
+      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
+        <section className="desk-panel p-5 flex flex-col gap-4" aria-label="Units">
         <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
           <LuRuler size={16} style={{ color: 'var(--accent)' }} />
           <span>Measurement units</span>
@@ -179,10 +180,12 @@ export default function SettingsView() {
             <Segmented label="Precipitation unit" value={precipUnit} onChange={setPrecipUnit} options={PRECIP_OPTIONS} />
           </div>
         </div>
+        </section>
       </LiquidGlass>
 
       {/* Appearance */}
-      <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-wrap items-center justify-between gap-4" aria-label="Appearance">
+      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
+        <section className="desk-panel p-5 flex flex-wrap items-center justify-between gap-4" aria-label="Appearance">
         <div className="flex items-center gap-2.5">
           <LuPalette size={16} style={{ color: 'var(--accent)' }} />
           <div>
@@ -209,10 +212,12 @@ export default function SettingsView() {
             <span>Light</span>
           </button>
         </div>
+        </section>
       </LiquidGlass>
 
       {/* Saved Stations */}
-      <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-3" aria-label="Saved locations">
+      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
+        <section className="desk-panel p-5 flex flex-col gap-3" aria-label="Saved locations">
         <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
           <LuBookmark size={16} style={{ color: 'var(--accent)' }} />
           <span>Saved locations ({savedLocations.length})</span>
@@ -252,10 +257,12 @@ export default function SettingsView() {
             ))}
           </div>
         )}
+        </section>
       </LiquidGlass>
 
       {/* ML Dataset & Collector */}
-      <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-4" aria-label="Collected dataset">
+      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
+        <section className="desk-panel p-5 flex flex-col gap-4" aria-label="Collected dataset">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <LuDatabase size={16} style={{ color: 'var(--accent)' }} aria-hidden="true" />
@@ -369,10 +376,12 @@ export default function SettingsView() {
             </table>
           </div>
         )}
+        </section>
       </LiquidGlass>
 
       {/* About */}
-      <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex items-start gap-3" aria-label="About">
+      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
+        <section className="desk-panel p-5 flex items-start gap-3" aria-label="About">
         <LuInfo size={16} style={{ color: 'var(--accent)' }} className="mt-0.5 shrink-0" />
         <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>
           <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>{APP_NAME} · {APP_TAGLINE}</div>
@@ -380,6 +389,7 @@ export default function SettingsView() {
             Real-time weather forecasts, air quality, marine conditions, live radar maps, and proximity hazard monitoring.
           </p>
         </div>
+        </section>
       </LiquidGlass>
     </div>
   );

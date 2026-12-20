@@ -55,106 +55,108 @@ export default function AtmosphereSkyCard({ current, daily, units, marineData, t
   const moon = marineData?.moon;
 
   return (
-    <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-5" aria-label="Atmosphere and sky instruments">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <LuCompass size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-          <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Atmosphere & sky
-          </h2>
-        </div>
-        <span className="text-xs tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-          {daylightLabel}
-        </span>
-      </div>
-
-      {/* Wind + Pressure + UV */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {/* Wind + Compass */}
-        <div className="desk-subpanel p-3.5 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-              <LuWind size={12} aria-hidden="true" />
-              <span>Wind</span>
-            </div>
-            <div className="text-xl font-semibold tabular-nums mt-1" style={{ color: 'var(--text-primary)' }}>
-              {formatWind(windSpeed, units, windUnit)}
-            </div>
-            <div className="text-[11px] tabular-nums mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {windLabel} · Gusts {formatWind(windGusts, units, windUnit)}
-            </div>
+    <LiquidGlass radius={28} bezel={32} strength={60} blur={0.8}>
+      <section className="desk-panel p-5 flex flex-col gap-5" aria-label="Atmosphere and sky instruments">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <LuCompass size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+            <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Atmosphere & sky
+            </h2>
           </div>
-
-          <svg
-            width="48"
-            height="48"
-            viewBox="0 0 48 48"
-            className="shrink-0"
-            aria-label={`Wind direction ${windLabel}, ${Math.round(windDir)} degrees`}
-          >
-            <circle cx="24" cy="24" r="20" fill="none" stroke="var(--border-strong)" strokeWidth="1.2" />
-            <text x="24" y="9" textAnchor="middle" fontSize="7" fill="var(--text-tertiary)">N</text>
-            <g transform={`rotate(${windDir} 24 24)`}>
-              <line x1="24" y1="34" x2="24" y2="12" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
-              <polygon points="24,10 20,17 28,17" fill="var(--accent)" />
-            </g>
-          </svg>
+          <span className="text-xs tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+            {daylightLabel}
+          </span>
         </div>
 
-        {/* Pressure */}
-        <div className="desk-subpanel p-3.5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            <span>Pressure</span>
-            <LuGauge size={13} aria-hidden="true" />
-          </div>
-          <div>
-            <div className="text-xl font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
-              {formatPressure(pressure, pressureUnit)}
+        {/* Wind + Pressure + UV */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Wind + Compass */}
+          <div className="desk-subpanel p-3.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1 text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                <LuWind size={12} aria-hidden="true" />
+                <span>Wind</span>
+              </div>
+              <div className="text-xl font-semibold tabular-nums mt-1" style={{ color: 'var(--text-primary)' }}>
+                {formatWind(windSpeed, units, windUnit)}
+              </div>
+              <div className="text-[11px] tabular-nums mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                {windLabel} · Gusts {formatWind(windGusts, units, windUnit)}
+              </div>
             </div>
-            <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {pressureInfo.label}
+
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 48 48"
+              className="shrink-0"
+              aria-label={`Wind direction ${windLabel}, ${Math.round(windDir)} degrees`}
+            >
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--border-strong)" strokeWidth="1.2" />
+              <text x="24" y="9" textAnchor="middle" fontSize="7" fill="var(--text-tertiary)">N</text>
+              <g transform={`rotate(${windDir} 24 24)`}>
+                <line x1="24" y1="34" x2="24" y2="12" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+                <polygon points="24,10 20,17 28,17" fill="var(--accent)" />
+              </g>
+            </svg>
+          </div>
+
+          {/* Pressure */}
+          <div className="desk-subpanel p-3.5 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-tertiary)' }}>
+              <span>Pressure</span>
+              <LuGauge size={13} aria-hidden="true" />
+            </div>
+            <div>
+              <div className="text-xl font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
+                {formatPressure(pressure, pressureUnit)}
+              </div>
+              <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                {pressureInfo.label}
+              </div>
+            </div>
+            <div className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
+              Mean sea level
             </div>
           </div>
-          <div className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>
-            Mean sea level
+
+          {/* UV Index */}
+          <div className="desk-subpanel p-3.5 flex flex-col justify-between gap-2">
+            <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-tertiary)' }}>
+              <span>Peak UV</span>
+              <LuSun size={13} aria-hidden="true" />
+            </div>
+            <div>
+              <div className="text-xl font-semibold tabular-nums" style={{ color: uvInfo.color }}>
+                {uv != null ? Math.round(uv) : '--'}
+              </div>
+              <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                {uvInfo.label}
+              </div>
+            </div>
+            <div className="range-track w-full">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${Math.min(100, ((uv ?? 0) / 11) * 100)}%`,
+                  backgroundColor: uvInfo.color,
+                }}
+              />
+            </div>
           </div>
         </div>
 
-        {/* UV Index */}
-        <div className="desk-subpanel p-3.5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--text-tertiary)' }}>
-            <span>Peak UV</span>
-            <LuSun size={13} aria-hidden="true" />
-          </div>
-          <div>
-            <div className="text-xl font-semibold tabular-nums" style={{ color: uvInfo.color }}>
-              {uv != null ? Math.round(uv) : '--'}
-            </div>
-            <div className="text-xs font-medium mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {uvInfo.label}
-            </div>
-          </div>
-          <div className="range-track w-full">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.min(100, ((uv ?? 0) / 11) * 100)}%`,
-                backgroundColor: uvInfo.color,
-              }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Animated Sun & Moon Horizon Stage + Extended Lunar Telemetry */}
-      <SkyMotionCard
-        sunrise={sunrise}
-        sunset={sunset}
-        moon={moon}
-        timezone={timezone}
-        skyState={skyState}
-        nowMs={nowMs}
-      />
+        {/* Animated Sun & Moon Horizon Stage + Extended Lunar Telemetry */}
+        <SkyMotionCard
+          sunrise={sunrise}
+          sunset={sunset}
+          moon={moon}
+          timezone={timezone}
+          skyState={skyState}
+          nowMs={nowMs}
+        />
+      </section>
     </LiquidGlass>
   );
 }

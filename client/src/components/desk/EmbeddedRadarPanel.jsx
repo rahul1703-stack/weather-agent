@@ -171,90 +171,87 @@ export default function EmbeddedRadarPanel({ hazardData, location, onOpenExplore
   const displayEvent = selectedEvent || hazards[0] || null;
 
   return (
-    <LiquidGlass
-      as="section"
-      radius={16}
-      blur={2}
-      refraction={42}
-      chromatic
-      className="desk-panel p-5 flex flex-col justify-between gap-3 min-h-[288px]"
-      aria-label="Nearby hazard radar"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <LuRadar size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-          <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Proximity radar
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border tabular-nums"
-            style={{
-              color: tierStyle.color,
-              backgroundColor: tierStyle.bg,
-              borderColor: tierStyle.border,
-            }}
-          >
-            {tierName === 'Green' ? <LuShieldCheck size={12} /> : <LuTriangleAlert size={12} />}
-            <span>{hazardData?.overallTier?.label || 'All Clear'}</span>
-          </span>
-
-          <button
-            type="button"
-            onClick={onOpenExplore}
-            className="inline-flex items-center gap-1 text-xs font-medium bg-transparent border-0 cursor-pointer p-0"
-            style={{ color: 'var(--accent)' }}
-          >
-            <span>Live map</span>
-            <LuArrowUpRight size={13} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      {/* Interactive Radar Canvas */}
-      <div
-        ref={containerRef}
-        className="relative w-full h-[200px] rounded-xl border overflow-hidden"
-        style={{
-          backgroundColor: 'var(--bg-surface-2)',
-          borderColor: 'var(--border-hairline)',
-        }}
+    <LiquidGlass radius={28} bezel={32} strength={60} blur={0.8} className="min-h-[288px]">
+      <section
+        className="desk-panel p-5 flex flex-col justify-between gap-3 min-h-[288px]"
+        aria-label="Nearby hazard radar"
       >
-        <canvas
-          ref={canvasRef}
-          onClick={handleCanvasClick}
-          className="absolute inset-0 block w-full h-full cursor-crosshair"
-          role="img"
-          aria-label={`Hazard proximity radar showing ${hazards.length} events within ${maxRangeKm} kilometers`}
-        />
-        {hazards.length === 0 && (
-          <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
-            <span className="text-[11px] px-2.5 py-1 rounded-full" style={{ color: 'var(--text-tertiary)', backgroundColor: 'var(--bg-surface)' }}>
-              No active hazards within {maxRangeKm} km
-            </span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <LuRadar size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+            <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Proximity radar
+            </h2>
           </div>
-        )}
-      </div>
 
-      {/* Bottom Selected / Nearest Event Footer */}
-      <div className="flex items-center justify-between gap-3 text-xs min-h-[20px]">
-        {displayEvent ? (
-          <>
-            <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
-              {displayEvent.title}
+          <div className="flex items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border tabular-nums"
+              style={{
+                color: tierStyle.color,
+                backgroundColor: tierStyle.bg,
+                borderColor: tierStyle.border,
+              }}
+            >
+              {tierName === 'Green' ? <LuShieldCheck size={12} /> : <LuTriangleAlert size={12} />}
+              <span>{hazardData?.overallTier?.label || 'All Clear'}</span>
             </span>
-            <span className="shrink-0 tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-              {displayEvent.category} · {displayEvent.distanceKm ?? '--'} km
+
+            <button
+              type="button"
+              onClick={onOpenExplore}
+              className="inline-flex items-center gap-1 text-xs font-medium bg-transparent border-0 cursor-pointer p-0"
+              style={{ color: 'var(--accent)' }}
+            >
+              <span>Live map</span>
+              <LuArrowUpRight size={13} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Interactive Radar Canvas */}
+        <div
+          ref={containerRef}
+          className="relative w-full h-[200px] rounded-xl border overflow-hidden"
+          style={{
+            backgroundColor: 'var(--bg-surface-2)',
+            borderColor: 'var(--border-hairline)',
+          }}
+        >
+          <canvas
+            ref={canvasRef}
+            onClick={handleCanvasClick}
+            className="absolute inset-0 block w-full h-full cursor-crosshair"
+            role="img"
+            aria-label={`Hazard proximity radar showing ${hazards.length} events within ${maxRangeKm} kilometers`}
+          />
+          {hazards.length === 0 && (
+            <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
+              <span className="text-[11px] px-2.5 py-1 rounded-full" style={{ color: 'var(--text-tertiary)', backgroundColor: 'var(--bg-surface)' }}>
+                No active hazards within {maxRangeKm} km
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Selected / Nearest Event Footer */}
+        <div className="flex items-center justify-between gap-3 text-xs min-h-[20px]">
+          {displayEvent ? (
+            <>
+              <span className="truncate font-medium" style={{ color: 'var(--text-primary)' }}>
+                {displayEvent.title}
+              </span>
+              <span className="shrink-0 tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+                {displayEvent.category} · {displayEvent.distanceKm ?? '--'} km
+              </span>
+            </>
+          ) : (
+            <span style={{ color: 'var(--text-tertiary)' }}>
+              All proximity sectors monitored
             </span>
-          </>
-        ) : (
-          <span style={{ color: 'var(--text-tertiary)' }}>
-            All proximity sectors monitored
-          </span>
-        )}
-      </div>
+          )}
+        </div>
+      </section>
     </LiquidGlass>
   );
 }

@@ -19,7 +19,8 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <LiquidGlass radius={16} blur={2} refraction={36} chromatic className={`desk-panel p-5 flex items-center justify-between gap-3 ${this.props.className || ''}`}>
+        <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8} className={this.props.className || ''}>
+          <div className="desk-panel p-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <LuTriangleAlert size={18} style={{ color: 'var(--accent-red)' }} className="shrink-0" />
             <div className="min-w-0">
@@ -40,6 +41,7 @@ export default class ErrorBoundary extends Component {
             <LuRotateCcw size={13} />
             <span>Retry</span>
           </button>
+          </div>
         </LiquidGlass>
       );
     }

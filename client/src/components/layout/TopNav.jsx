@@ -68,16 +68,14 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
 
   return (
     <LiquidGlass
-      as="header"
       radius={0}
-      blur={2.5}
-      refraction={24}
-      chromatic={false}
-      tint="var(--bg-header)"
-      interactive={false}
+      bezel={20}
+      strength={44}
+      blur={0.8}
       className="topnav-shell"
-      aria-label="Primary navigation"
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 40, height: 64 }}
     >
+      <header className="h-16" aria-label="Primary navigation">
       <div className="max-w-[1440px] h-full mx-auto px-4 lg:px-6 flex items-center justify-between gap-3">
         {/* Brand + Desktop View Tabs */}
         <div className="flex items-center gap-5 shrink-0">
@@ -187,18 +185,14 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
 
           {dropdownOpen && (results.length > 0 || loading) && (
             <LiquidGlass
-              radius={12}
-              blur={2.5}
-              refraction={26}
-              chromatic={false}
-              tint="var(--bg-overlay)"
-              interactive={false}
-              enableFilter={false}
-              className="absolute left-0 right-0 mt-1.5 overflow-hidden z-50"
-              style={{ boxShadow: 'var(--shadow-overlay)' }}
-              role="listbox"
-              aria-label="City search results"
+              radius={16}
+              bezel={20}
+              strength={40}
+              blur={0.8}
+              className="mt-1.5 overflow-hidden"
+              style={{ position: 'absolute', left: 0, right: 0, zIndex: 50 }}
             >
+              <div role="listbox" aria-label="City search results">
               {loading && results.length === 0 ? (
                 <div className="px-3.5 py-3 text-xs" style={{ color: 'var(--text-tertiary)' }}>
                   Searching places…
@@ -222,6 +216,7 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
                   </button>
                 ))
               )}
+              </div>
             </LiquidGlass>
           )}
         </div>
@@ -287,6 +282,7 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
           </button>
         </div>
       </div>
+      </header>
     </LiquidGlass>
   );
 }

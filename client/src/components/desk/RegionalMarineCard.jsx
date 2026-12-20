@@ -76,7 +76,8 @@ export default function RegionalMarineCard({ marineData, isMarineLoading, units 
   return (
     <div className={`grid grid-cols-1 ${hasIndian || isIndianLoading ? 'lg:grid-cols-12' : ''} gap-4`}>
       {(hasIndian || isIndianLoading) && (
-        <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="lg:col-span-7 desk-panel p-5 flex flex-col gap-4" aria-label="Regional weather station">
+        <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8} className="lg:col-span-7">
+          <section className="desk-panel p-5 flex flex-col gap-4" aria-label="Regional weather station">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <LuRadio size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
@@ -110,18 +111,18 @@ export default function RegionalMarineCard({ marineData, isMarineLoading, units 
               ))}
             </div>
           )}
+          </section>
         </LiquidGlass>
       )}
 
       <LiquidGlass
-        as="section"
-        radius={16}
-        blur={2}
-        refraction={40}
-        chromatic
-        className={`${hasIndian || isIndianLoading ? 'lg:col-span-5' : ''} desk-panel p-5 flex flex-col justify-between gap-3.5`}
-        aria-label="Ocean and tide conditions"
+        radius={28}
+        bezel={26}
+        strength={48}
+        blur={0.8}
+        className={hasIndian || isIndianLoading ? 'lg:col-span-5' : ''}
       >
+        <section className="desk-panel p-5 flex flex-col justify-between gap-3.5" aria-label="Ocean and tide conditions">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <LuWaves size={16} strokeWidth={1.6} style={{ color: 'var(--accent-cyan)' }} aria-hidden="true" />
@@ -238,6 +239,7 @@ export default function RegionalMarineCard({ marineData, isMarineLoading, units 
             )}
           </>
         )}
+        </section>
       </LiquidGlass>
     </div>
   );

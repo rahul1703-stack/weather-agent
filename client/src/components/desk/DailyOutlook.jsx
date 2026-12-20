@@ -70,97 +70,99 @@ export default function DailyOutlook({ daily, units, accuWeather }) {
   }
 
   return (
-    <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-4" aria-label="Multi-day forecast">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-            {rangeMode === '15day' && has15Day ? '15-day extended outlook' : '7-day outlook'}
-          </h2>
-          {rangeMode === '15day' && accuWeather?.forecast15Day?.headline && (
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {accuWeather.forecast15Day.headline}
-            </p>
+    <LiquidGlass radius={28} bezel={32} strength={60} blur={0.8}>
+      <section className="desk-panel p-5 flex flex-col gap-4" aria-label="Multi-day forecast">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+              {rangeMode === '15day' && has15Day ? '15-day extended outlook' : '7-day outlook'}
+            </h2>
+            {rangeMode === '15day' && accuWeather?.forecast15Day?.headline && (
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                {accuWeather.forecast15Day.headline}
+              </p>
+            )}
+          </div>
+
+          {has15Day && (
+            <div className="segmented-group" role="tablist" aria-label="Forecast range">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rangeMode === '7day'}
+                onClick={() => setRangeMode('7day')}
+                className={`segmented-item ${rangeMode === '7day' ? 'is-active' : ''}`}
+              >
+                7-Day
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rangeMode === '15day'}
+                onClick={() => setRangeMode('15day')}
+                className={`segmented-item ${rangeMode === '15day' ? 'is-active' : ''}`}
+              >
+                15-Day
+              </button>
+            </div>
           )}
         </div>
 
-        {has15Day && (
-          <div className="segmented-group" role="tablist" aria-label="Forecast range">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rangeMode === '7day'}
-              onClick={() => setRangeMode('7day')}
-              className={`segmented-item ${rangeMode === '7day' ? 'is-active' : ''}`}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2">
+          {rows.map((day, i) => (
+            <div
+              key={`${day.label}-${i}`}
+              className="flex items-center gap-3 py-1.5 border-b last:border-b-0 text-sm"
+              style={{ borderColor: 'var(--separator-light)' }}
             >
-              7-Day
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rangeMode === '15day'}
-              onClick={() => setRangeMode('15day')}
-              className={`segmented-item ${rangeMode === '15day' ? 'is-active' : ''}`}
-            >
-              15-Day
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2">
-        {rows.map((day, i) => (
-          <div
-            key={`${day.label}-${i}`}
-            className="flex items-center gap-3 py-1.5 border-b last:border-b-0 text-sm"
-            style={{ borderColor: 'var(--separator-light)' }}
-          >
-            <div className="w-16 shrink-0">
-              <div className="font-medium" style={{ color: day.isToday ? 'var(--accent)' : 'var(--text-primary)' }}>
-                {day.label}
-              </div>
-              {day.dateShort && (
-                <div className="text-[10px] tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-                  {day.dateShort}
+              <div className="w-16 shrink-0">
+                <div className="font-medium" style={{ color: day.isToday ? 'var(--accent)' : 'var(--text-primary)' }}>
+                  {day.label}
                 </div>
-              )}
+                {day.dateShort && (
+                  <div className="text-[10px] tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
+                    {day.dateShort}
+                  </div>
+                )}
+              </div>
+
+              <div className="w-12 shrink-0 flex items-center justify-end text-xs tabular-nums" style={{ color: 'var(--accent-cyan)' }}>
+                {day.precip > 5 ? (
+                  <span className="inline-flex items-center gap-0.5">
+                    <LuDroplets size={11} aria-hidden="true" />
+                    <span>{day.precip}%</span>
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="w-9 shrink-0 flex items-center justify-center">
+                {day.weatherCode != null ? (
+                  <WeatherIcon code={day.weatherCode} isDay size={26} />
+                ) : (
+                  <span className="text-[11px] truncate" title={day.condition} style={{ color: 'var(--text-secondary)' }}>
+                    •
+                  </span>
+                )}
+              </div>
+
+              <span className="w-9 text-right text-xs font-medium tabular-nums shrink-0" style={{ color: 'var(--text-tertiary)' }}>
+                {formatTemp(day.low, units)}
+              </span>
+
+              <div className="range-track flex-1 min-w-[60px]">
+                <div
+                  className={`range-fill ${day.isToday ? 'is-today' : ''}`}
+                  style={{ left: `${day.leftPct}%`, width: `${day.widthPct}%` }}
+                />
+              </div>
+
+              <span className="w-9 text-right text-xs font-semibold tabular-nums shrink-0" style={{ color: 'var(--text-primary)' }}>
+                {formatTemp(day.high, units)}
+              </span>
             </div>
-
-            <div className="w-12 shrink-0 flex items-center justify-end text-xs tabular-nums" style={{ color: 'var(--accent-cyan)' }}>
-              {day.precip > 5 ? (
-                <span className="inline-flex items-center gap-0.5">
-                  <LuDroplets size={11} aria-hidden="true" />
-                  <span>{day.precip}%</span>
-                </span>
-              ) : null}
-            </div>
-
-            <div className="w-9 shrink-0 flex items-center justify-center">
-              {day.weatherCode != null ? (
-                <WeatherIcon code={day.weatherCode} isDay size={26} />
-              ) : (
-                <span className="text-[11px] truncate" title={day.condition} style={{ color: 'var(--text-secondary)' }}>
-                  •
-                </span>
-              )}
-            </div>
-
-            <span className="w-9 text-right text-xs font-medium tabular-nums shrink-0" style={{ color: 'var(--text-tertiary)' }}>
-              {formatTemp(day.low, units)}
-            </span>
-
-            <div className="range-track flex-1 min-w-[60px]">
-              <div
-                className={`range-fill ${day.isToday ? 'is-today' : ''}`}
-                style={{ left: `${day.leftPct}%`, width: `${day.widthPct}%` }}
-              />
-            </div>
-
-            <span className="w-9 text-right text-xs font-semibold tabular-nums shrink-0" style={{ color: 'var(--text-primary)' }}>
-              {formatTemp(day.high, units)}
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </section>
     </LiquidGlass>
   );
 }

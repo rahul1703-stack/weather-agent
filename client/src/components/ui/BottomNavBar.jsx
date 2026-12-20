@@ -14,15 +14,14 @@ export default function BottomNavBar({ activeView, setActiveView, onOpenDrawer, 
 
   return (
     <LiquidGlass
-      as="nav"
-      radius={16}
-      blur={2.5}
-      refraction={34}
-      chromatic
-      tint="var(--bg-header)"
+      radius={22}
+      bezel={22}
+      strength={44}
+      blur={0.8}
       className="mobile-nav"
-      aria-label="Mobile navigation"
+      style={{ position: 'fixed', left: 12, right: 12, bottom: 12, zIndex: 40, height: 60 }}
     >
+      <nav className="w-full h-[60px] flex items-center justify-around" aria-label="Mobile navigation">
       {items.map(({ id, label, Icon }) => {
         const isActive =
           (id === 'locations' && isLocationsOpen) ||
@@ -46,6 +45,7 @@ export default function BottomNavBar({ activeView, setActiveView, onOpenDrawer, 
           </button>
         );
       })}
+    </nav>
     </LiquidGlass>
   );
 }

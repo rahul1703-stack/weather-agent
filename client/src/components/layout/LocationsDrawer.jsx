@@ -70,16 +70,14 @@ export default function LocationsDrawer({ isOpen, onClose }) {
       />
 
       <LiquidGlass
-        as="aside"
-        radius={0}
-        blur={3}
-        refraction={28}
-        chromatic={false}
-        tint="var(--bg-overlay)"
-        interactive={false}
-        className="relative z-10 w-full max-w-sm h-full flex flex-col overflow-hidden"
-        style={{ boxShadow: 'var(--shadow-overlay)' }}
+        radius={24}
+        bezel={26}
+        strength={48}
+        blur={0.8}
+        className="relative z-10 w-full max-w-sm h-full overflow-hidden"
+        style={{ height: '100%' }}
       >
+        <aside className="w-full h-full flex flex-col">
         <div
           className="px-5 py-4 flex items-center justify-between border-b"
           style={{ borderColor: 'var(--border-hairline)' }}
@@ -269,6 +267,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
             <span>Units & preferences</span>
           </button>
         </div>
+        </aside>
       </LiquidGlass>
     </div>
   );

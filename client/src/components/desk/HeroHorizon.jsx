@@ -60,10 +60,12 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
 
   if (!current) {
     return (
-      <LiquidGlass as="section" radius={16} blur={2} refraction={42} chromatic className="hero-horizon-panel p-6 flex items-center justify-center min-h-[280px]">
-        <span className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
-          Weather conditions unavailable
-        </span>
+      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8} className="min-h-[280px]">
+        <section className="hero-horizon-panel p-6 flex items-center justify-center min-h-[280px]">
+          <span className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
+            Weather conditions unavailable
+          </span>
+        </section>
       </LiquidGlass>
     );
   }
@@ -126,15 +128,11 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
   const locationSub = [location?.admin1, location?.country].filter(Boolean).join(', ');
 
   return (
-    <LiquidGlass
-      as="section"
-      radius={16}
-      blur={2}
-      refraction={44}
-      chromatic
-      className="hero-horizon-panel p-5 sm:p-6 flex flex-col justify-between gap-5 min-h-[288px]"
-      aria-label="Current conditions"
-    >
+    <LiquidGlass radius={28} bezel={32} strength={60} blur={0.8} className="min-h-[288px]">
+      <section
+        className="hero-horizon-panel p-5 sm:p-6 flex flex-col justify-between gap-5 min-h-[288px]"
+        aria-label="Current conditions"
+      >
       {/* Top Location & Freshness Row */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -277,6 +275,7 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
           </span>
         )}
       </div>
+      </section>
     </LiquidGlass>
   );
 }
