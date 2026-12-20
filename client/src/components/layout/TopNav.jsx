@@ -178,7 +178,9 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
             <div
               className="absolute left-0 right-0 mt-1.5 rounded-xl border overflow-hidden z-50"
               style={{
-                backgroundColor: 'var(--bg-surface)',
+                backgroundColor: 'var(--bg-overlay)',
+                backdropFilter: 'var(--glass-blur)',
+                WebkitBackdropFilter: 'var(--glass-blur)',
                 borderColor: 'var(--border-strong)',
                 boxShadow: 'var(--shadow-overlay)',
               }}

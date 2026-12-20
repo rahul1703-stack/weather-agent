@@ -290,7 +290,13 @@ function App() {
 
         <footer
           className="hidden lg:block border-t py-4 px-6 text-center text-xs tabular-nums"
-          style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-tertiary)' }}
+          style={{
+            backgroundColor: 'var(--bg-header)',
+            backdropFilter: 'var(--glass-blur-sm)',
+            WebkitBackdropFilter: 'var(--glass-blur-sm)',
+            borderColor: 'var(--border-hairline)',
+            color: 'var(--text-secondary)',
+          }}
         >
           {APP_NAME} · {APP_TAGLINE}
           {weather?.meta?.cachedAt && (

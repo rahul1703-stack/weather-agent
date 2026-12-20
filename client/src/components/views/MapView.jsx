@@ -625,7 +625,9 @@ export default function MapView({ weather, hazardData, units }) {
               <div
                 className="absolute top-3 left-14 right-3 sm:right-auto sm:w-80 z-[400] p-3.5 rounded-xl border"
                 style={{
-                  backgroundColor: 'var(--bg-surface)',
+                  backgroundColor: 'var(--bg-overlay)',
+                  backdropFilter: 'var(--glass-blur)',
+                  WebkitBackdropFilter: 'var(--glass-blur)',
                   borderColor: 'var(--border-strong)',
                   boxShadow: 'var(--shadow-overlay)',
                 }}

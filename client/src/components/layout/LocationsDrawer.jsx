@@ -71,7 +71,9 @@ export default function LocationsDrawer({ isOpen, onClose }) {
       <aside
         className="relative z-10 w-full max-w-sm h-full flex flex-col border-l overflow-hidden"
         style={{
-          backgroundColor: 'var(--bg-surface)',
+          backgroundColor: 'var(--bg-overlay)',
+          backdropFilter: 'var(--glass-blur)',
+          WebkitBackdropFilter: 'var(--glass-blur)',
           borderColor: 'var(--border-hairline)',
           boxShadow: 'var(--shadow-overlay)',
         }}

@@ -15,7 +15,9 @@ function CustomChartTooltip({ active, payload, units, windUnit }) {
     <div
       className="px-3 py-2 rounded-lg border text-xs shadow-lg"
       style={{
-        backgroundColor: 'var(--bg-surface)',
+        backgroundColor: 'var(--bg-overlay)',
+        backdropFilter: 'var(--glass-blur-sm)',
+        WebkitBackdropFilter: 'var(--glass-blur-sm)',
         borderColor: 'var(--border-strong)',
         color: 'var(--text-primary)',
       }}
