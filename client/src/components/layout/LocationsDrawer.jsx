@@ -11,6 +11,7 @@ import {
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
+import LiquidGlass from '../ui/LiquidGlass';
 
 /**
  * LocationsDrawer — Slide-over saved cities manager with live geocoding search.
@@ -68,15 +69,16 @@ export default function LocationsDrawer({ isOpen, onClose }) {
         aria-hidden="true"
       />
 
-      <aside
-        className="relative z-10 w-full max-w-sm h-full flex flex-col border-l overflow-hidden"
-        style={{
-          backgroundColor: 'var(--bg-overlay)',
-          backdropFilter: 'var(--glass-blur)',
-          WebkitBackdropFilter: 'var(--glass-blur)',
-          borderColor: 'var(--border-hairline)',
-          boxShadow: 'var(--shadow-overlay)',
-        }}
+      <LiquidGlass
+        as="aside"
+        radius={0}
+        blur={3}
+        refraction={28}
+        chromatic={false}
+        tint="var(--bg-overlay)"
+        interactive={false}
+        className="relative z-10 w-full max-w-sm h-full flex flex-col overflow-hidden"
+        style={{ boxShadow: 'var(--shadow-overlay)' }}
       >
         <div
           className="px-5 py-4 flex items-center justify-between border-b"
@@ -267,7 +269,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
             <span>Units & preferences</span>
           </button>
         </div>
-      </aside>
+      </LiquidGlass>
     </div>
   );
 }

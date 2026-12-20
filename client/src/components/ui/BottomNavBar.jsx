@@ -1,4 +1,5 @@
 import { LuBookmark, LuLayoutGrid, LuMap, LuSettings } from 'react-icons/lu';
+import LiquidGlass from './LiquidGlass';
 
 /**
  * BottomNavBar — Mobile/tablet fixed navigation bar (< 1024px).
@@ -12,7 +13,16 @@ export default function BottomNavBar({ activeView, setActiveView, onOpenDrawer, 
   ];
 
   return (
-    <nav className="mobile-nav" aria-label="Mobile navigation">
+    <LiquidGlass
+      as="nav"
+      radius={16}
+      blur={2.5}
+      refraction={34}
+      chromatic
+      tint="var(--bg-header)"
+      className="mobile-nav"
+      aria-label="Mobile navigation"
+    >
       {items.map(({ id, label, Icon }) => {
         const isActive =
           (id === 'locations' && isLocationsOpen) ||
@@ -36,6 +46,6 @@ export default function BottomNavBar({ activeView, setActiveView, onOpenDrawer, 
           </button>
         );
       })}
-    </nav>
+    </LiquidGlass>
   );
 }

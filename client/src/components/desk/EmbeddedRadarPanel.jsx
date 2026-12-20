@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowUpRight, LuRadar, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
+import LiquidGlass from '../ui/LiquidGlass';
 
 const CATEGORY_COLORS = {
   Wildfire: '#ef4444',
@@ -170,7 +171,15 @@ export default function EmbeddedRadarPanel({ hazardData, location, onOpenExplore
   const displayEvent = selectedEvent || hazards[0] || null;
 
   return (
-    <section className="desk-panel p-5 flex flex-col justify-between gap-3 min-h-[288px]" aria-label="Nearby hazard radar">
+    <LiquidGlass
+      as="section"
+      radius={16}
+      blur={2}
+      refraction={42}
+      chromatic
+      className="desk-panel p-5 flex flex-col justify-between gap-3 min-h-[288px]"
+      aria-label="Nearby hazard radar"
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <LuRadar size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
@@ -246,6 +255,6 @@ export default function EmbeddedRadarPanel({ hazardData, location, onOpenExplore
           </span>
         )}
       </div>
-    </section>
+    </LiquidGlass>
   );
 }

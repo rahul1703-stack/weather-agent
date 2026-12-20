@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { LuDroplets } from 'react-icons/lu';
 import { formatDay, formatTemp } from '../../utils/formatters';
 import WeatherIcon from '../ui/WeatherIcon';
+import LiquidGlass from '../ui/LiquidGlass';
 
 /**
  * DailyOutlook — 7-day Open-Meteo range forecast with optional AccuWeather 15-day toggle.
@@ -69,7 +70,7 @@ export default function DailyOutlook({ daily, units, accuWeather }) {
   }
 
   return (
-    <section className="desk-panel p-5 flex flex-col gap-4" aria-label="Multi-day forecast">
+    <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-4" aria-label="Multi-day forecast">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -160,6 +161,6 @@ export default function DailyOutlook({ daily, units, accuWeather }) {
           </div>
         ))}
       </div>
-    </section>
+    </LiquidGlass>
   );
 }

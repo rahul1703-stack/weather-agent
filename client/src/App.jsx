@@ -17,6 +17,7 @@ import { requestFreshFetch, reverseGeocode } from './lib/api';
 import useAppStore from './stores/appStore';
 
 import HorizonBackdrop from './components/layout/HorizonBackdrop';
+import LiquidGlass from './components/ui/LiquidGlass';
 import TopNav from './components/layout/TopNav';
 import LocationsDrawer from './components/layout/LocationsDrawer';
 import ForecastDesk from './components/views/ForecastDesk';
@@ -106,6 +107,7 @@ function App() {
     root.style.setProperty('--sky-dawn', skyState.dawn.toFixed(3));
     root.style.setProperty('--sky-dusk', skyState.dusk.toFixed(3));
     root.style.setProperty('--sky-night', skyState.night.toFixed(3));
+    root.style.setProperty('--sky-sun-progress', skyState.sun.progress.toFixed(3));
   }, [theme, skyState]);
 
   const [refreshGeneration, setRefreshGeneration] = useState(0);
@@ -229,7 +231,7 @@ function App() {
             <DashboardSkeleton />
           ) : activeView === 'dashboard' && weatherError && !weather ? (
             <div className="max-w-lg mx-auto mt-14 px-4">
-              <div className="desk-panel p-8 text-center flex flex-col items-center gap-3">
+              <LiquidGlass radius={16} blur={2} refraction={40} chromatic className="desk-panel p-8 text-center flex flex-col items-center gap-3">
                 <LuTriangleAlert size={30} style={{ color: 'var(--accent-red)' }} aria-hidden="true" />
                 <h2 className="font-display text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
                   Unable to load forecast
@@ -255,7 +257,7 @@ function App() {
                 >
                   Retry connection
                 </button>
-              </div>
+              </LiquidGlass>
             </div>
           ) : activeView === 'settings' ? (
             <ErrorBoundary name="Settings">

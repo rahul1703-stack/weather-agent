@@ -21,6 +21,7 @@ import {
 } from 'react-icons/lu';
 import { API_BASE_URL } from '../../config';
 import useAppStore from '../../stores/appStore';
+import LiquidGlass from '../ui/LiquidGlass';
 import { fetchAccuWeatherImagery, fetchRainViewerFrames, warmMapTiles } from '../../lib/api';
 import {
   formatHumidity,
@@ -500,7 +501,7 @@ export default function MapView({ weather, hazardData, units }) {
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-6 pt-5 pb-12 flex flex-col gap-4">
       {/* Top Map Controls */}
-      <div className="desk-panel p-4 flex flex-wrap items-center justify-between gap-3">
+      <LiquidGlass radius={16} blur={2} refraction={40} chromatic className="desk-panel p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="font-display text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -578,22 +579,30 @@ export default function MapView({ weather, hazardData, units }) {
             <span>IR loop</span>
           </button>
         </div>
-      </div>
+      </LiquidGlass>
 
       {/* Interactive Leaflet Map + Dynamic Hazard Feed Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 items-start gap-4">
         <div className={`${showHazards ? 'lg:col-span-9' : 'lg:col-span-12'} relative isolate flex flex-col gap-3`}>
-          <div className="desk-panel relative isolate overflow-hidden h-[360px] sm:h-[460px] lg:h-[540px] w-full">
+          <LiquidGlass
+            radius={16}
+            blur={1}
+            refraction={32}
+            chromatic={false}
+            interactive={false}
+            className="desk-panel relative isolate overflow-hidden h-[360px] sm:h-[460px] lg:h-[540px] w-full"
+          >
             <div ref={mapContainerRef} className="w-full h-full z-0" />
 
             {/* Top-right Re-center + Opacity pill */}
-            <div
-              className="absolute top-3 right-3 z-[400] flex items-center gap-2.5 px-3 py-1.5 rounded-xl border text-xs"
-              style={{
-                backgroundColor: 'var(--bg-header)',
-                borderColor: 'var(--border-hairline)',
-                backdropFilter: 'blur(10px)',
-              }}
+            <LiquidGlass
+              radius={12}
+              blur={2.5}
+              refraction={28}
+              chromatic={false}
+              tint="var(--bg-overlay)"
+              enableFilter={false}
+              className="absolute top-3 right-3 z-[400] flex items-center gap-2.5 px-3 py-1.5 text-xs"
             >
               <span className="hidden sm:inline" style={{ color: 'var(--text-secondary)' }}>
                 Overlay {Math.round(overlayOpacity * 100)}%
@@ -618,19 +627,19 @@ export default function MapView({ weather, hazardData, units }) {
                 <LuCompass size={13} />
                 <span>Center</span>
               </button>
-            </div>
+            </LiquidGlass>
 
             {/* Selected Hazard Inspector */}
             {selectedEvent && (
-              <div
-                className="absolute top-3 left-14 right-3 sm:right-auto sm:w-80 z-[400] p-3.5 rounded-xl border"
-                style={{
-                  backgroundColor: 'var(--bg-overlay)',
-                  backdropFilter: 'var(--glass-blur)',
-                  WebkitBackdropFilter: 'var(--glass-blur)',
-                  borderColor: 'var(--border-strong)',
-                  boxShadow: 'var(--shadow-overlay)',
-                }}
+              <LiquidGlass
+                radius={12}
+                blur={2.5}
+                refraction={30}
+                chromatic={false}
+                tint="var(--bg-overlay)"
+                enableFilter={false}
+                className="absolute top-3 left-14 right-3 sm:right-auto sm:w-80 z-[400] p-3.5"
+                style={{ boxShadow: 'var(--shadow-overlay)' }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -663,19 +672,20 @@ export default function MapView({ weather, hazardData, units }) {
                     <LuArrowUpRight size={12} />
                   </a>
                 )}
-              </div>
+              </LiquidGlass>
             )}
-          </div>
+          </LiquidGlass>
 
           {/* Color-Coded Data Scale & Telemetry Card: docked below map on narrow screens (<640px), bottom-left overlay on sm+ */}
-          <div
-            className="desk-panel sm:rounded-xl p-3 border pointer-events-none flex flex-col gap-2 sm:absolute sm:bottom-3 sm:left-3 sm:z-[400] sm:w-[305px]"
-            style={{
-              backgroundColor: 'var(--bg-header)',
-              borderColor: 'var(--border-strong)',
-              backdropFilter: 'blur(12px)',
-              boxShadow: 'var(--shadow-card)',
-            }}
+          <LiquidGlass
+            radius={12}
+            blur={2.5}
+            refraction={30}
+            chromatic={false}
+            tint="var(--bg-overlay)"
+            interactive={false}
+            enableFilter={false}
+            className="desk-panel sm:rounded-xl p-3 pointer-events-none flex flex-col gap-2 sm:absolute sm:bottom-3 sm:left-3 sm:z-[400] sm:w-[305px]"
           >
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -717,12 +727,12 @@ export default function MapView({ weather, hazardData, units }) {
                 ))}
               </div>
             )}
-          </div>
+          </LiquidGlass>
         </div>
 
         {/* Right Side Events List — fits content tightly, expands with stack up to map height */}
         {showHazards && (
-          <aside className="lg:col-span-3 desk-panel p-4 flex flex-col gap-3 h-auto max-h-[320px] lg:max-h-[540px]">
+          <LiquidGlass as="aside" radius={16} blur={2} refraction={40} chromatic className="lg:col-span-3 desk-panel p-4 flex flex-col gap-3 h-auto max-h-[320px] lg:max-h-[540px]">
             <div className="flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                 <LuLayers size={14} style={{ color: 'var(--accent)' }} />
@@ -763,13 +773,13 @@ export default function MapView({ weather, hazardData, units }) {
                 ))
               )}
             </div>
-          </aside>
+          </LiquidGlass>
         )}
       </div>
 
       {/* RainViewer Animated Radar Bar */}
       {activeLayer === 'radar' && radarFrames.length > 0 && (
-        <div className="desk-panel p-4 flex flex-col sm:flex-row items-center gap-4">
+        <LiquidGlass radius={16} blur={2} refraction={38} chromatic className="desk-panel p-4 flex flex-col sm:flex-row items-center gap-4">
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
@@ -796,12 +806,12 @@ export default function MapView({ weather, hazardData, units }) {
           <span className="text-xs font-medium tabular-nums shrink-0 w-24 text-right" style={{ color: 'var(--text-primary)' }}>
             {frameTimeLabel}
           </span>
-        </div>
+        </LiquidGlass>
       )}
 
       {/* Optional IR Satellite Strip */}
       {showImagery && (
-        <section className="desk-panel p-4 flex flex-col gap-3" aria-label="Regional IR satellite snapshots">
+        <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-4 flex flex-col gap-3" aria-label="Regional IR satellite snapshots">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
               Regional IR satellite snapshots
@@ -835,7 +845,7 @@ export default function MapView({ weather, hazardData, units }) {
               ))}
             </div>
           )}
-        </section>
+        </LiquidGlass>
       )}
     </div>
   );

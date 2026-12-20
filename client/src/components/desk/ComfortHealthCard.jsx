@@ -8,6 +8,7 @@ import {
   getHumidityComfort,
   getVisibilityLabel,
 } from '../../utils/formatters';
+import LiquidGlass from '../ui/LiquidGlass';
 
 function getIndexColor(category = '') {
   const c = category.toLowerCase();
@@ -51,7 +52,7 @@ export default function ComfortHealthCard({ current, hourly, airQuality, units, 
   const indices = accuWeather?.available ? (accuWeather.indices?.highlights || []).slice(0, 6) : [];
 
   return (
-    <section className="desk-panel p-5 flex flex-col gap-5" aria-label="Air quality, comfort and health">
+    <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-5" aria-label="Air quality, comfort and health">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <LuActivity size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
@@ -182,6 +183,6 @@ export default function ComfortHealthCard({ current, hourly, airQuality, units, 
           </div>
         </div>
       )}
-    </section>
+    </LiquidGlass>
   );
 }

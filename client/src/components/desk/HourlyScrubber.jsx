@@ -7,20 +7,22 @@ import { fetchAccuWeatherHistorical } from '../../lib/api';
 import { formatTemp, formatTime, formatWind, getHourlyStartIndex } from '../../utils/formatters';
 import { minutes } from '../../utils/skyMotion';
 import WeatherIcon from '../ui/WeatherIcon';
+import LiquidGlass from '../ui/LiquidGlass';
 
 function CustomChartTooltip({ active, payload, units, windUnit }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div
-      className="px-3 py-2 rounded-lg border text-xs shadow-lg"
-      style={{
-        backgroundColor: 'var(--bg-overlay)',
-        backdropFilter: 'var(--glass-blur-sm)',
-        WebkitBackdropFilter: 'var(--glass-blur-sm)',
-        borderColor: 'var(--border-strong)',
-        color: 'var(--text-primary)',
-      }}
+    <LiquidGlass
+      radius={10}
+      blur={2}
+      refraction={24}
+      chromatic={false}
+      tint="var(--bg-overlay)"
+      interactive={false}
+      enableFilter={false}
+      className="px-3 py-2 text-xs"
+      style={{ color: 'var(--text-primary)' }}
     >
       <div className="font-medium" style={{ color: 'var(--text-secondary)' }}>{p.time}</div>
       <div className="font-semibold text-sm tabular-nums mt-0.5">{formatTemp(p.rawTemp, units)}</div>
@@ -35,7 +37,7 @@ function CustomChartTooltip({ active, payload, units, windUnit }) {
           Wind {formatWind(p.wind, units, windUnit)}
         </div>
       )}
-    </div>
+    </LiquidGlass>
   );
 }
 
@@ -136,14 +138,22 @@ export default function HourlyScrubber({ hourly, units, accuWeather, timezone })
 
   if (next24.length === 0) {
     return (
-      <section className="desk-panel p-5">
+      <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5">
         <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>Hourly forecast unavailable</span>
-      </section>
+      </LiquidGlass>
     );
   }
 
   return (
-    <section className="desk-panel p-5 flex flex-col gap-4" aria-label="Hourly forecast and timeline scrubber">
+    <LiquidGlass
+      as="section"
+      radius={16}
+      blur={2}
+      refraction={40}
+      chromatic
+      className="desk-panel p-5 flex flex-col gap-4"
+      aria-label="Hourly forecast and timeline scrubber"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-wrap">
           <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -303,6 +313,6 @@ export default function HourlyScrubber({ hourly, units, accuWeather, timezone })
           </div>
         </>
       )}
-    </section>
+    </LiquidGlass>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { LuCompass, LuGauge, LuSun, LuWind } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import SkyMotionCard from './SkyMotionCard';
+import LiquidGlass from '../ui/LiquidGlass';
 import {
   formatPressure,
   formatWind,
@@ -54,7 +55,7 @@ export default function AtmosphereSkyCard({ current, daily, units, marineData, t
   const moon = marineData?.moon;
 
   return (
-    <section className="desk-panel p-5 flex flex-col gap-5" aria-label="Atmosphere and sky instruments">
+    <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-5" aria-label="Atmosphere and sky instruments">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <LuCompass size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
@@ -154,6 +155,6 @@ export default function AtmosphereSkyCard({ current, daily, units, marineData, t
         skyState={skyState}
         nowMs={nowMs}
       />
-    </section>
+    </LiquidGlass>
   );
 }

@@ -14,6 +14,7 @@ import {
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
+import LiquidGlass from '../ui/LiquidGlass';
 
 /**
  * TopNav — Fixed Forecast Desk navigation bar with Ctrl+K place search,
@@ -66,7 +67,17 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
   };
 
   return (
-    <header className="topnav-shell" aria-label="Primary navigation">
+    <LiquidGlass
+      as="header"
+      radius={0}
+      blur={2.5}
+      refraction={24}
+      chromatic={false}
+      tint="var(--bg-header)"
+      interactive={false}
+      className="topnav-shell"
+      aria-label="Primary navigation"
+    >
       <div className="max-w-[1440px] h-full mx-auto px-4 lg:px-6 flex items-center justify-between gap-3">
         {/* Brand + Desktop View Tabs */}
         <div className="flex items-center gap-5 shrink-0">
@@ -175,15 +186,16 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
           </div>
 
           {dropdownOpen && (results.length > 0 || loading) && (
-            <div
-              className="absolute left-0 right-0 mt-1.5 rounded-xl border overflow-hidden z-50"
-              style={{
-                backgroundColor: 'var(--bg-overlay)',
-                backdropFilter: 'var(--glass-blur)',
-                WebkitBackdropFilter: 'var(--glass-blur)',
-                borderColor: 'var(--border-strong)',
-                boxShadow: 'var(--shadow-overlay)',
-              }}
+            <LiquidGlass
+              radius={12}
+              blur={2.5}
+              refraction={26}
+              chromatic={false}
+              tint="var(--bg-overlay)"
+              interactive={false}
+              enableFilter={false}
+              className="absolute left-0 right-0 mt-1.5 overflow-hidden z-50"
+              style={{ boxShadow: 'var(--shadow-overlay)' }}
               role="listbox"
               aria-label="City search results"
             >
@@ -210,7 +222,7 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
                   </button>
                 ))
               )}
-            </div>
+            </LiquidGlass>
           )}
         </div>
 
@@ -275,6 +287,6 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
           </button>
         </div>
       </div>
-    </header>
+    </LiquidGlass>
   );
 }

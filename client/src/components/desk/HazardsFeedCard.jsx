@@ -13,6 +13,7 @@ import {
   LuWind,
 } from 'react-icons/lu';
 import { safeHttpUrl } from '../../utils/formatters';
+import LiquidGlass from '../ui/LiquidGlass';
 
 const CATEGORIES = [
   { key: 'heatwave', label: 'Heatwave', Icon: LuThermometer },
@@ -69,7 +70,7 @@ export default function HazardsFeedCard({ hazardData, accuWeather, isError, refe
 
   if (isError || !hazardData) {
     return (
-      <section id="hazards-section" className="desk-panel p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <LiquidGlass id="hazards-section" as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <LuTriangleAlert size={20} style={{ color: 'var(--accent-red)' }} />
           <div>
@@ -91,7 +92,7 @@ export default function HazardsFeedCard({ hazardData, accuWeather, isError, refe
             Retry feeds
           </button>
         )}
-      </section>
+      </LiquidGlass>
     );
   }
 
@@ -99,7 +100,7 @@ export default function HazardsFeedCard({ hazardData, accuWeather, isError, refe
   const tierColor = TIER_COLORS[tierName] || TIER_COLORS.Green;
 
   return (
-    <section id="hazards-section" className="desk-panel p-5 flex flex-col gap-5" aria-label="Hazards and safety intelligence">
+    <LiquidGlass id="hazards-section" as="section" radius={16} blur={2} refraction={40} chromatic className="desk-panel p-5 flex flex-col gap-5" aria-label="Hazards and safety intelligence">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <LuShieldAlert size={17} strokeWidth={1.6} style={{ color: tierColor }} aria-hidden="true" />
@@ -252,6 +253,6 @@ export default function HazardsFeedCard({ hazardData, accuWeather, isError, refe
           </div>
         </div>
       </div>
-    </section>
+    </LiquidGlass>
   );
 }

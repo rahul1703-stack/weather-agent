@@ -8,6 +8,7 @@ import {
   LuTriangleAlert,
   LuX,
 } from 'react-icons/lu';
+import LiquidGlass from './LiquidGlass';
 
 const TONE_MAP = {
   rain: {
@@ -90,10 +91,17 @@ export default function WeatherChangeBriefStack({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="brief-card"
-              style={{ borderLeftColor: toneCfg.accent }}
               role={brief.tone === 'critical' ? 'alert' : 'status'}
             >
+              <LiquidGlass
+                radius={12}
+                blur={2}
+                refraction={30}
+                chromatic={false}
+                tint="var(--bg-overlay)"
+                className="brief-card"
+                style={{ borderLeftColor: toneCfg.accent }}
+              >
               <div className="flex items-start gap-2.5">
                 <span
                   className="mt-0.5 shrink-0 flex items-center justify-center w-4 h-4"
@@ -154,6 +162,7 @@ export default function WeatherChangeBriefStack({
                   <LuX size={14} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </div>
+              </LiquidGlass>
             </motion.article>
           );
         })}

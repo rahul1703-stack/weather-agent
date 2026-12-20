@@ -4,6 +4,7 @@ import { formatTemp, formatTempFull, formatTime, getHourlyStartIndex } from '../
 import { minutes } from '../../utils/skyMotion';
 import { getWeatherInfo } from '../../utils/weatherCodes';
 import WeatherIcon from '../ui/WeatherIcon';
+import LiquidGlass from '../ui/LiquidGlass';
 
 function deriveNextChange(hourly, currentTemp, units) {
   if (!hourly?.time?.length || !hourly?.temperature_2m?.length) return null;
@@ -59,11 +60,11 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
 
   if (!current) {
     return (
-      <section className="hero-horizon-panel p-6 flex items-center justify-center min-h-[280px]">
+      <LiquidGlass as="section" radius={16} blur={2} refraction={42} chromatic className="hero-horizon-panel p-6 flex items-center justify-center min-h-[280px]">
         <span className="text-sm" style={{ color: 'var(--text-tertiary)' }}>
           Weather conditions unavailable
         </span>
-      </section>
+      </LiquidGlass>
     );
   }
 
@@ -125,7 +126,15 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
   const locationSub = [location?.admin1, location?.country].filter(Boolean).join(', ');
 
   return (
-    <section className="hero-horizon-panel p-5 sm:p-6 flex flex-col justify-between gap-5 min-h-[288px]" aria-label="Current conditions">
+    <LiquidGlass
+      as="section"
+      radius={16}
+      blur={2}
+      refraction={44}
+      chromatic
+      className="hero-horizon-panel p-5 sm:p-6 flex flex-col justify-between gap-5 min-h-[288px]"
+      aria-label="Current conditions"
+    >
       {/* Top Location & Freshness Row */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -268,6 +277,6 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
           </span>
         )}
       </div>
-    </section>
+    </LiquidGlass>
   );
 }

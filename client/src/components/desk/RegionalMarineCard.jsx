@@ -1,5 +1,6 @@
 import { LuCompass, LuRadio, LuThermometer, LuWaves } from 'react-icons/lu';
 import { useIndianWeather } from '../../hooks/useIndianWeather';
+import LiquidGlass from '../ui/LiquidGlass';
 
 function formatTideTime(iso) {
   if (!iso) return '--';
@@ -75,7 +76,7 @@ export default function RegionalMarineCard({ marineData, isMarineLoading, units 
   return (
     <div className={`grid grid-cols-1 ${hasIndian || isIndianLoading ? 'lg:grid-cols-12' : ''} gap-4`}>
       {(hasIndian || isIndianLoading) && (
-        <section className="lg:col-span-7 desk-panel p-5 flex flex-col gap-4" aria-label="Regional weather station">
+        <LiquidGlass as="section" radius={16} blur={2} refraction={40} chromatic className="lg:col-span-7 desk-panel p-5 flex flex-col gap-4" aria-label="Regional weather station">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <LuRadio size={16} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
@@ -109,10 +110,15 @@ export default function RegionalMarineCard({ marineData, isMarineLoading, units 
               ))}
             </div>
           )}
-        </section>
+        </LiquidGlass>
       )}
 
-      <section
+      <LiquidGlass
+        as="section"
+        radius={16}
+        blur={2}
+        refraction={40}
+        chromatic
         className={`${hasIndian || isIndianLoading ? 'lg:col-span-5' : ''} desk-panel p-5 flex flex-col justify-between gap-3.5`}
         aria-label="Ocean and tide conditions"
       >
@@ -232,7 +238,7 @@ export default function RegionalMarineCard({ marineData, isMarineLoading, units 
             )}
           </>
         )}
-      </section>
+      </LiquidGlass>
     </div>
   );
 }
