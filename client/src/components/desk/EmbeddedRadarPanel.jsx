@@ -20,10 +20,18 @@ const CATEGORY_COLORS = {
 };
 
 const TIER_BADGES = {
-  Green: { color: '#22c55e', bg: 'rgba(34, 197, 94, 0.12)', border: 'rgba(34, 197, 94, 0.30)' },
-  Yellow: { color: '#eab308', bg: 'rgba(234, 179, 8, 0.14)', border: 'rgba(234, 179, 8, 0.32)' },
-  Orange: { color: '#f97316', bg: 'rgba(249, 115, 22, 0.14)', border: 'rgba(249, 115, 22, 0.34)' },
-  Red: { color: '#ef4444', bg: 'rgba(239, 68, 68, 0.16)', border: 'rgba(239, 68, 68, 0.38)' },
+  light: {
+    Green: { color: '#15803d', bg: 'rgba(255, 255, 255, 0.52)', border: 'rgba(21, 128, 61, 0.36)' },
+    Yellow: { color: '#a16207', bg: 'rgba(255, 255, 255, 0.52)', border: 'rgba(161, 98, 7, 0.38)' },
+    Orange: { color: '#c2410c', bg: 'rgba(255, 255, 255, 0.52)', border: 'rgba(194, 65, 12, 0.38)' },
+    Red: { color: '#b91c1c', bg: 'rgba(255, 255, 255, 0.56)', border: 'rgba(185, 28, 28, 0.42)' },
+  },
+  dark: {
+    Green: { color: '#4ade80', bg: 'rgba(6, 12, 26, 0.54)', border: 'rgba(74, 222, 128, 0.42)' },
+    Yellow: { color: '#facc15', bg: 'rgba(6, 12, 26, 0.54)', border: 'rgba(250, 204, 21, 0.42)' },
+    Orange: { color: '#fb923c', bg: 'rgba(6, 12, 26, 0.54)', border: 'rgba(251, 146, 60, 0.44)' },
+    Red: { color: '#f87171', bg: 'rgba(6, 12, 26, 0.58)', border: 'rgba(248, 113, 113, 0.48)' },
+  },
 };
 
 /**
@@ -31,7 +39,7 @@ const TIER_BADGES = {
  * Plots nearby SACHET/GDACS/USGS/EONET events around the active coordinates.
  */
 function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
-  const theme = useAppStore((s) => s.theme);
+  const skyTone = useAppStore((s) => s.skyTone);
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
   const pointsRef = useRef([]);
@@ -39,7 +47,8 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
 
   const hazards = useMemo(() => hazardData?.hazards ?? [], [hazardData?.hazards]);
   const tierName = hazardData?.overallTier?.name || 'Green';
-  const tierStyle = TIER_BADGES[tierName] || TIER_BADGES.Green;
+  const tierPalette = skyTone === 'dark' ? TIER_BADGES.dark : TIER_BADGES.light;
+  const tierStyle = tierPalette[tierName] || tierPalette.Green;
 
   const lat = location?.latitude != null ? Number(location.latitude) : 28.6139;
   const lon = location?.longitude != null ? Number(location.longitude) : 77.209;
@@ -76,10 +85,10 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
       if (!ctx) return;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const isDark = theme === 'dark';
-      const ringStroke = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.10)';
-      const axisStroke = isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.06)';
-      const labelFill = isDark ? 'rgba(148, 163, 184, 0.72)' : 'rgba(71, 85, 105, 0.78)';
+      const isDark = skyTone === 'dark';
+      const ringStroke = isDark ? 'rgba(226, 232, 240, 0.22)' : 'rgba(15, 23, 42, 0.20)';
+      const axisStroke = isDark ? 'rgba(226, 232, 240, 0.14)' : 'rgba(15, 23, 42, 0.12)';
+      const labelFill = isDark ? 'rgba(241, 245, 249, 0.86)' : 'rgba(15, 23, 42, 0.82)';
       const accent = isDark ? '#38bdf8' : '#0284c7';
 
       ctx.clearRect(0, 0, width, height);
@@ -157,7 +166,7 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
     const observer = new ResizeObserver(draw);
     observer.observe(container);
     return () => observer.disconnect();
-  }, [hazards, lat, lon, maxRangeKm, selectedEvent, theme]);
+  }, [hazards, lat, lon, maxRangeKm, selectedEvent, skyTone]);
 
   const handleCanvasClick = (e) => {
     const rect = canvasRef.current?.getBoundingClientRect();
@@ -200,8 +209,12 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
             <button
               type="button"
               onClick={onOpenExplore}
-              className="inline-flex items-center gap-1 text-xs font-medium bg-transparent border-0 cursor-pointer p-0"
-              style={{ color: 'var(--accent)' }}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border cursor-pointer transition-colors"
+              style={{
+                color: 'var(--accent)',
+                backgroundColor: 'var(--pill-bg)',
+                borderColor: 'var(--border-hairline)',
+              }}
             >
               <span>Live map</span>
               <LuArrowUpRight size={13} aria-hidden="true" />

@@ -9,49 +9,50 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-display: 'Sora', 'Inter', -apple-system, sans-serif;
 
-  /* Light Horizon Liquid Glass Theme (background alpha < 0.1) */
+  /* Sky-Adaptive Horizon Palette — Light/Bright Sky Default (background alpha < 0.1) */
   --bg-canvas: #dceeff;
-  --bg-surface: rgba(255, 255, 255, 0.06);
-  --bg-surface-2: rgba(255, 255, 255, 0.06);
-  --bg-elevated: rgba(255, 255, 255, 0.09);
-  --bg-header: rgba(255, 255, 255, 0.06);
-  --bg-overlay: rgba(255, 255, 255, 0.08);
-  --border-hairline: rgba(15, 23, 42, 0.14);
-  --border-strong: rgba(15, 23, 42, 0.22);
-  --separator: rgba(15, 23, 42, 0.14);
-  --separator-light: rgba(15, 23, 42, 0.09);
+  --lg-tint: rgba(255, 255, 255, 0.08);
+  --bg-surface: rgba(255, 255, 255, 0.18);
+  --bg-surface-2: rgba(255, 255, 255, 0.34);
+  --bg-elevated: rgba(255, 255, 255, 0.42);
+  --bg-header: rgba(255, 255, 255, 0.08);
+  --bg-overlay: rgba(248, 251, 255, 0.78);
+  --border-hairline: rgba(15, 23, 42, 0.16);
+  --border-strong: rgba(15, 23, 42, 0.28);
+  --separator: rgba(15, 23, 42, 0.16);
+  --separator-light: rgba(15, 23, 42, 0.10);
 
-  --text-primary: #0f172a;
-  --text-secondary: #1e293b;
-  --text-tertiary: #334155;
-  --lg-text-shadow: 0 1px 2px rgba(255, 255, 255, 0.72);
+  --text-primary: #09111e;
+  --text-secondary: #162338;
+  --text-tertiary: #29384e;
+  --lg-text-shadow: none;
 
   --accent: #0284c7;
   --accent-blue: #0284c7;
   --accent-cyan: #0891b2;
-  --accent-green: #16a34a;
-  --accent-yellow: #ca8a04;
-  --accent-orange: #ea580c;
-  --accent-red: #dc2626;
-  --accent-soft: rgba(2, 132, 199, 0.12);
-  --accent-border: rgba(2, 132, 199, 0.30);
+  --accent-green: #15803d;
+  --accent-yellow: #a16207;
+  --accent-orange: #c2410c;
+  --accent-red: #b91c1c;
+  --accent-soft: rgba(2, 132, 199, 0.16);
+  --accent-border: rgba(2, 132, 199, 0.38);
 
-  --pill-bg: rgba(255, 255, 255, 0.07);
-  --pill-bg-hover: rgba(255, 255, 255, 0.14);
+  --pill-bg: rgba(255, 255, 255, 0.24);
+  --pill-bg-hover: rgba(255, 255, 255, 0.44);
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.18);
   --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.24);
 
   --horizon-wash: radial-gradient(90% 420px at 50% -80px, rgba(14, 165, 233, 0.12), transparent 72%);
 
-  /* Theme-aware 2D SVG icon palette (high-contrast on light surfaces) */
+  /* Sky-matched 2D SVG icon palette (high-contrast on bright skies) */
   --icon-cloud-fill: #c7d5e8;
-  --icon-cloud-stroke: #64748b;
-  --icon-mist-stroke: #475569;
+  --icon-cloud-stroke: #475569;
+  --icon-mist-stroke: #334155;
   --icon-snow-fill: #0284c7;
-  --icon-moon-fill: #0284c7;
-  --icon-sun-fill: #ea8c00;
+  --icon-moon-fill: #0369a1;
+  --icon-sun-fill: #d97706;
   --icon-rain-stroke: #0369a1;
-  --icon-ink-stroke: #334155;
+  --icon-ink-stroke: #1e293b;
 
   /* 2D MoonPhaseDisc palette */
   --moon-disc-lit-start: #fde68a;
@@ -71,41 +72,43 @@
   --hero-sky-wash: linear-gradient(155deg, rgba(14, 165, 233, 0.08) 0%, rgba(251, 191, 36, 0.05) 38%, transparent 64%);
 }
 
-[data-theme="dark"] {
-  --bg-canvas: #0f2042;
-  --bg-surface: rgba(255, 255, 255, 0.06);
-  --bg-surface-2: rgba(255, 255, 255, 0.05);
-  --bg-elevated: rgba(255, 255, 255, 0.09);
-  --bg-header: rgba(255, 255, 255, 0.06);
-  --bg-overlay: rgba(255, 255, 255, 0.07);
-  --border-hairline: rgba(255, 255, 255, 0.16);
-  --border-strong: rgba(255, 255, 255, 0.28);
-  --separator: rgba(255, 255, 255, 0.14);
-  --separator-light: rgba(255, 255, 255, 0.09);
+/* Auto-applied only when active sky scene is deep/dark (clear night, cobalt sky, storm, heavy rain) */
+html[data-sky-tone="dark"] {
+  --bg-canvas: #0b1830;
+  --lg-tint: rgba(6, 12, 26, 0.09);
+  --bg-surface: rgba(8, 15, 32, 0.22);
+  --bg-surface-2: rgba(8, 15, 32, 0.36);
+  --bg-elevated: rgba(15, 23, 42, 0.44);
+  --bg-header: rgba(6, 12, 26, 0.09);
+  --bg-overlay: rgba(10, 18, 36, 0.84);
+  --border-hairline: rgba(255, 255, 255, 0.20);
+  --border-strong: rgba(255, 255, 255, 0.34);
+  --separator: rgba(255, 255, 255, 0.16);
+  --separator-light: rgba(255, 255, 255, 0.10);
 
-  --text-primary: #f8fafc;
+  --text-primary: #ffffff;
   --text-secondary: #e2e8f0;
   --text-tertiary: #cbd5e1;
-  --lg-text-shadow: 0 1px 3px rgba(2, 6, 23, 0.62);
+  --lg-text-shadow: 0 1px 1px rgba(2, 6, 23, 0.50);
 
   --accent: #38bdf8;
   --accent-blue: #38bdf8;
   --accent-cyan: #22d3ee;
-  --accent-green: #22c55e;
-  --accent-yellow: #eab308;
-  --accent-orange: #f97316;
-  --accent-red: #ef4444;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --accent-border: rgba(56, 189, 248, 0.34);
+  --accent-green: #4ade80;
+  --accent-yellow: #facc15;
+  --accent-orange: #fb923c;
+  --accent-red: #f87171;
+  --accent-soft: rgba(56, 189, 248, 0.18);
+  --accent-border: rgba(56, 189, 248, 0.40);
 
-  --pill-bg: rgba(255, 255, 255, 0.07);
-  --pill-bg-hover: rgba(255, 255, 255, 0.14);
+  --pill-bg: rgba(15, 23, 42, 0.32);
+  --pill-bg-hover: rgba(15, 23, 42, 0.48);
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.28);
   --shadow-overlay: 0 20px 44px rgba(0, 0, 0, 0.36);
 
   --horizon-wash: radial-gradient(90% 460px at 50% -100px, rgba(56, 189, 248, 0.13), transparent 72%);
 
-  /* Dark-surface 2D SVG icon palette */
+  /* Dark-sky 2D SVG icon palette */
   --icon-cloud-fill: #f0f5ff;
   --icon-cloud-stroke: rgba(148, 163, 184, 0.25);
   --icon-mist-stroke: #cbd5e1;
@@ -113,7 +116,7 @@
   --icon-moon-fill: #72b9d5;
   --icon-sun-fill: #f8af18;
   --icon-rain-stroke: #38bdf8;
-  --icon-ink-stroke: #cbd5e1;
+  --icon-ink-stroke: #e2e8f0;
 
   --moon-disc-lit-start: #fef9c3;
   --moon-disc-lit-mid: #e2e8f0;
@@ -210,15 +213,15 @@ input {
   inset: 0;
   pointer-events: none;
   background: linear-gradient(180deg,
-      rgba(236, 245, 255, 0.14) 55%,
-      rgba(230, 240, 255, 0.22) 100%);
+      rgba(238, 246, 255, 0.22) 0%,
+      rgba(226, 238, 252, 0.34) 100%);
   transition: background 500ms ease;
 }
 
-[data-theme="dark"] .horizon-readability-scrim {
+html[data-sky-tone="dark"] .horizon-readability-scrim {
   background: linear-gradient(180deg,
-      rgba(4, 10, 24, 0.04) 50%,
-      rgba(4, 10, 24, 0.18) 100%);
+      rgba(4, 10, 24, 0.22) 0%,
+      rgba(4, 10, 24, 0.38) 100%);
 }
 
 /* Keep backgrounds transparent (< 0.1 alpha) so LiquidGlass displacement remains crystal clear */
@@ -516,32 +519,28 @@ input {
   display: none !important;
 }
 
-/* Animated Sun & Moon Horizon Card (glassmorphic & synced with Light & Dark themes) */
+/* Animated Sun & Moon Horizon Card (synced to live sky tone without extra text blur) */
 .sky-motion-shell {
   border-radius: 14px;
   border: 1px solid var(--border-hairline);
   background-color: var(--bg-surface-2);
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  box-shadow: var(--glass-edge);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
 .sky-motion-stage {
   position: relative;
   isolation: isolate;
-  color: #0f172a;
-  background: linear-gradient(180deg, rgba(181, 217, 252, 0.78) 0%, rgba(220, 238, 255, 0.72) 60%, rgba(237, 246, 255, 0.68) 100%);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  color: #09111e;
+  background: linear-gradient(180deg, rgba(203, 228, 253, 0.86) 0%, rgba(226, 241, 255, 0.82) 60%, rgba(240, 248, 255, 0.80) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
   transition: color 500ms ease;
 }
 
 .sky-motion-stage.is-night-ink,
-[data-theme="dark"] .sky-motion-stage {
+html[data-sky-tone="dark"] .sky-motion-stage {
   color: #ffffff;
-  background: linear-gradient(180deg, rgba(95, 146, 214, 0.72) 0%, rgba(58, 97, 158, 0.76) 100%);
+  background: linear-gradient(180deg, rgba(58, 98, 160, 0.84) 0%, rgba(30, 62, 114, 0.88) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
@@ -551,12 +550,12 @@ input {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: rgba(255, 255, 255, 0.12);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.10);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.10);
 }
 
 .sky-motion-stage.is-night-ink::after,
-[data-theme="dark"] .sky-motion-stage::after {
+html[data-sky-tone="dark"] .sky-motion-stage::after {
   background: rgba(12, 36, 78, 0.16);
   border-bottom-color: rgba(255, 255, 255, 0.2);
 }
@@ -571,27 +570,27 @@ input {
 }
 
 .sky-layer.is-dawn {
-  background: linear-gradient(180deg, rgba(199, 210, 254, 0.84) 0%, rgba(246, 211, 199, 0.82) 56%, rgba(254, 242, 220, 0.78) 100%);
+  background: linear-gradient(180deg, rgba(199, 210, 254, 0.86) 0%, rgba(246, 211, 199, 0.84) 56%, rgba(254, 242, 220, 0.80) 100%);
 }
 
 .sky-layer.is-dusk {
-  background: linear-gradient(180deg, rgba(196, 181, 253, 0.84) 0%, rgba(245, 198, 214, 0.82) 54%, rgba(253, 231, 199, 0.78) 100%);
+  background: linear-gradient(180deg, rgba(196, 181, 253, 0.86) 0%, rgba(245, 198, 214, 0.84) 54%, rgba(253, 231, 199, 0.80) 100%);
 }
 
 .sky-layer.is-night {
-  background: linear-gradient(180deg, rgba(23, 46, 92, 0.88) 0%, rgba(11, 27, 58, 0.90) 100%);
+  background: linear-gradient(180deg, rgba(23, 46, 92, 0.90) 0%, rgba(11, 27, 58, 0.92) 100%);
 }
 
-[data-theme="dark"] .sky-layer.is-dawn {
-  background: linear-gradient(180deg, rgba(110, 136, 206, 0.84) 0%, rgba(184, 131, 133, 0.84) 100%);
+html[data-sky-tone="dark"] .sky-layer.is-dawn {
+  background: linear-gradient(180deg, rgba(110, 136, 206, 0.86) 0%, rgba(184, 131, 133, 0.86) 100%);
 }
 
-[data-theme="dark"] .sky-layer.is-dusk {
-  background: linear-gradient(180deg, rgba(85, 106, 177, 0.84) 0%, rgba(169, 101, 124, 0.84) 100%);
+html[data-sky-tone="dark"] .sky-layer.is-dusk {
+  background: linear-gradient(180deg, rgba(85, 106, 177, 0.86) 0%, rgba(169, 101, 124, 0.86) 100%);
 }
 
-[data-theme="dark"] .sky-layer.is-night {
-  background: linear-gradient(180deg, rgba(25, 49, 96, 0.88) 0%, rgba(11, 28, 61, 0.90) 100%);
+html[data-sky-tone="dark"] .sky-layer.is-night {
+  background: linear-gradient(180deg, rgba(25, 49, 96, 0.90) 0%, rgba(11, 28, 61, 0.92) 100%);
 }
 
 .sky-motion-stage:not(.is-ready) .sky-event-time,

@@ -144,9 +144,10 @@ const LiquidGlass = memo(function LiquidGlass({
     }
   }, [isNearViewport, size.w, size.h, radius, bezel]);
 
+  const effectiveBlur = Math.min(blur, 0.45);
   const bf = isNearViewport
-    ? `url(#${id}) saturate(1.6) brightness(1.05)`
-    : "blur(12px) saturate(1.6) brightness(1.05)";
+    ? `url(#${id}) saturate(1.5) brightness(1.02)`
+    : "blur(10px) saturate(1.5) brightness(1.02)";
 
   return (
     <div
@@ -155,10 +156,10 @@ const LiquidGlass = memo(function LiquidGlass({
       style={{
         position: "relative",
         borderRadius: radius,
-        background: "rgba(255,255,255,0.06)",
+        background: "var(--lg-tint, rgba(255,255,255,0.08))",
         backdropFilter: bf,
         WebkitBackdropFilter: bf,
-        boxShadow: "0 12px 32px rgba(0,0,0,.25)",
+        boxShadow: "0 12px 32px rgba(0,0,0,.22)",
         ...style,
       }}
     >
@@ -192,7 +193,7 @@ const LiquidGlass = memo(function LiquidGlass({
               yChannelSelector="G"
               result="d"
             />
-            <feGaussianBlur in="d" stdDeviation={blur} />
+            <feGaussianBlur in="d" stdDeviation={effectiveBlur} />
           </filter>
         </svg>
       )}
@@ -208,7 +209,7 @@ const LiquidGlass = memo(function LiquidGlass({
           }}
         />
       )}
-      <div style={{ position: "relative" }}>{children}</div>
+      <div style={{ position: "relative", isolation: "isolate" }}>{children}</div>
     </div>
   );
 });

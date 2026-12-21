@@ -5,11 +5,9 @@ import {
   LuCrosshair,
   LuLayoutGrid,
   LuMap,
-  LuMoon,
   LuRefreshCw,
   LuSearch,
   LuSettings,
-  LuSun,
   LuX,
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
@@ -18,13 +16,11 @@ import LiquidGlass from '../ui/LiquidGlass';
 
 /**
  * TopNav — Fixed Forecast Desk navigation bar with Ctrl+K place search,
- * view switcher, unit toggle, theme toggle, GPS, refresh, and saved locations.
+ * view switcher, unit toggle, GPS, refresh, and saved locations.
  */
 function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
-  const theme = useAppStore((s) => s.theme);
-  const toggleTheme = useAppStore((s) => s.toggleTheme);
   const units = useAppStore((s) => s.units);
   const toggleUnits = useAppStore((s) => s.toggleUnits);
   const setLocation = useAppStore((s) => s.setLocation);
@@ -270,15 +266,6 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
                 {savedCount}
               </span>
             )}
-          </button>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            aria-label="Toggle color theme"
-            className="topnav-icon-btn"
-          >
-            {theme === 'dark' ? <LuSun size={16} strokeWidth={1.6} /> : <LuMoon size={16} strokeWidth={1.6} />}
           </button>
         </div>
       </div>

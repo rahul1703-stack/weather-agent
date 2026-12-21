@@ -9,11 +9,8 @@ import {
   LuHistory,
   LuInfo,
   LuMapPin,
-  LuMoon,
-  LuPalette,
   LuRefreshCw,
   LuRuler,
-  LuSun,
   LuThermometer,
   LuTrash2,
   LuWind,
@@ -60,7 +57,7 @@ function Segmented({ options, value, onChange, label }) {
 }
 
 /**
- * SettingsView — Deep Ink preferences desk for units, theme, saved locations, and sources.
+ * SettingsView — SkyGuard preferences desk for units, saved locations, and sources.
  */
 export default function SettingsView() {
   const units = useAppStore((s) => s.units);
@@ -71,8 +68,6 @@ export default function SettingsView() {
   const setPressureUnit = useAppStore((s) => s.setPressureUnit);
   const precipUnit = useAppStore((s) => s.precipUnit);
   const setPrecipUnit = useAppStore((s) => s.setPrecipUnit);
-  const theme = useAppStore((s) => s.theme);
-  const setTheme = useAppStore((s) => s.setTheme);
   const savedLocations = useAppStore((s) => s.savedLocations);
   const removeSavedLocation = useAppStore((s) => s.removeSavedLocation);
   const setLocation = useAppStore((s) => s.setLocation);
@@ -123,7 +118,7 @@ export default function SettingsView() {
           Settings & preferences
         </h1>
         <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Configure measurement units, theme, and pinned forecast stations.
+          Configure measurement units, saved stations, and telemetry sources. Contrast adapts automatically to live sky conditions.
         </p>
       </div>
 
@@ -179,38 +174,6 @@ export default function SettingsView() {
             </div>
             <Segmented label="Precipitation unit" value={precipUnit} onChange={setPrecipUnit} options={PRECIP_OPTIONS} />
           </div>
-        </div>
-        </section>
-      </LiquidGlass>
-
-      {/* Appearance */}
-      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
-        <section className="desk-panel p-5 flex flex-wrap items-center justify-between gap-4" aria-label="Appearance">
-        <div className="flex items-center gap-2.5">
-          <LuPalette size={16} style={{ color: 'var(--accent)' }} />
-          <div>
-            <div className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Appearance</div>
-            <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>Choose Deep Ink dark mode or Light Horizon daylight mode</div>
-          </div>
-        </div>
-
-        <div className="segmented-group" role="group" aria-label="Theme">
-          <button
-            type="button"
-            onClick={() => setTheme('dark')}
-            className={`segmented-item inline-flex items-center gap-1.5 ${theme === 'dark' ? 'is-active' : ''}`}
-          >
-            <LuMoon size={13} />
-            <span>Dark</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme('light')}
-            className={`segmented-item inline-flex items-center gap-1.5 ${theme === 'light' ? 'is-active' : ''}`}
-          >
-            <LuSun size={13} />
-            <span>Light</span>
-          </button>
         </div>
         </section>
       </LiquidGlass>

@@ -15,7 +15,6 @@ export const API_BASE_URL = rawApiUrl
 
 export const DEFAULTS = {
   units: 'metric',
-  theme: 'dark',
   location: {
     name: 'New Delhi',
     latitude: 28.6139,

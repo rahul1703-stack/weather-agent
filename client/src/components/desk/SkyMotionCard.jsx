@@ -46,7 +46,7 @@ function formatCountdown(targetIso, nowMs) {
 
 /**
  * SkyMotionCard — Interactive dual Sun & Moon arc motion synced with live API data,
- * Light/Dark theme atmosphere, and extended Lunar Phase & Horizon telemetry.
+ * adaptive sky atmosphere contrast, and extended Lunar Phase & Horizon telemetry.
  */
 export default function SkyMotionCard({ sunrise, sunset, moon, timezone, skyState: parentSkyState, nowMs }) {
   const uid = useId().replace(/:/g, '');
@@ -54,7 +54,7 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, skyStat
   const sunlightId = `sky-sunlight-${uid}`;
   const moonlightId = `sky-moonlight-${uid}`;
 
-  const theme = useAppStore((s) => s.theme);
+  const skyTone = useAppStore((s) => s.skyTone);
   const skyTimeMinutes = useAppStore((s) => s.skyTimeMinutes);
   const setSkyTimeMinutes = useAppStore((s) => s.setSkyTimeMinutes);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
@@ -124,7 +124,7 @@ export default function SkyMotionCard({ sunrise, sunset, moon, timezone, skyStat
 
   const skyState = parentSkyState || fallbackSkyState;
   const isInteractive = skyTimeMinutes != null;
-  const nightInk = theme === 'dark' || skyState.night >= 0.45;
+  const nightInk = skyTone === 'dark' || skyState.night >= 0.45;
 
   // Animate Sun & Moon curves + markers smoothly when API data, clock, or user scrub changes
   useEffect(() => {

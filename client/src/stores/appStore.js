@@ -3,7 +3,7 @@ import { DEFAULTS } from '../config';
 
 /**
  * Global app store using Zustand
- * Manages location, units, theme, and saved locations.
+ * Manages location, unit preferences, sky contrast tone, and saved locations.
  * Persists to localStorage automatically.
  */
 
@@ -63,18 +63,9 @@ const useAppStore = create((set, get) => ({
     saveToStorage('precipUnit', precipUnit);
   },
 
-  // Theme ('light' | 'dark')
-  theme: loadFromStorage('theme', DEFAULTS.theme),
-  setTheme: (theme) => {
-    const nextTheme = theme === 'light' ? 'light' : 'dark';
-    set({ theme: nextTheme });
-    saveToStorage('theme', nextTheme);
-  },
-  toggleTheme: () => {
-    const newTheme = get().theme === 'dark' ? 'light' : 'dark';
-    set({ theme: newTheme });
-    saveToStorage('theme', newTheme);
-  },
+  // Runtime sky-matched contrast tone ('light' | 'dark'), derived automatically from live backdrop
+  skyTone: 'light',
+  setSkyTone: (skyTone) => set({ skyTone: skyTone === 'dark' ? 'dark' : 'light' }),
 
   // Saved locations
   savedLocations: loadFromStorage('savedLocations', []),

@@ -171,3 +171,36 @@ export function travel(progress) {
   }
   return 1 - (1 - t) ** 3;
 }
+
+/**
+ * Determine whether the animated `<sunrise-sunset-open>` backdrop behind cards
+ * requires dark ink on bright overcast/snow/fog skies (`'light'`) or bright ink
+ * on deep cobalt, starry night, or storm skies (`'dark'`).
+ */
+export function resolveBackdropTone(skyCondition = 'clear', skyState = null) {
+  const night = skyState?.night ?? 0;
+  const twilight = Math.max(skyState?.dawn ?? 0, skyState?.dusk ?? 0);
+
+  // Ice, heavy snow, and dense fog always paint bright pale cloud/snow veils.
+  if (skyCondition === 'snow' || skyCondition === 'blizzard' || skyCondition === 'fog') {
+    return 'light';
+  }
+
+  // Deep cobalt (`day.webp` top), starry `night.webp`, and storm/rain films carry dark tones.
+  if (
+    skyCondition === 'storm' ||
+    skyCondition === 'rain' ||
+    skyCondition === 'freezing-rain' ||
+    skyCondition === 'hail' ||
+    skyCondition === 'smoke' ||
+    skyCondition === 'flurries' ||
+    skyCondition === 'wind' ||
+    (skyCondition === 'clear' && !(twilight > 0.28 && night <= 0.35))
+  ) {
+    return 'dark';
+  }
+
+  // Bright daytime cloud/mist/overcast/haze/dust/drizzle/showers switch to dark ink;
+  // when nightfall deepens `grade`, transition to bright ink for nighttime legibility.
+  return night > 0.42 ? 'dark' : 'light';
+}

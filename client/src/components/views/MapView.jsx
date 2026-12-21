@@ -145,7 +145,7 @@ const HAZARD_KEY = [
  */
 export default function MapView({ weather, hazardData, units }) {
   const location = useAppStore((s) => s.location);
-  const theme = useAppStore((s) => s.theme);
+  const skyTone = useAppStore((s) => s.skyTone);
   const windUnit = useAppStore((s) => s.windUnit);
   const pressureUnit = useAppStore((s) => s.pressureUnit);
 
@@ -297,7 +297,7 @@ export default function MapView({ weather, hazardData, units }) {
       refLayerRef.current = null;
     }
 
-    const canvasVariant = theme === 'dark' ? 'World_Dark_Gray' : 'World_Light_Gray';
+    const canvasVariant = skyTone === 'dark' ? 'World_Dark_Gray' : 'World_Light_Gray';
 
     if (basemapStyle === 'satellite') {
       baseLayerRef.current = L.tileLayer(
@@ -320,7 +320,7 @@ export default function MapView({ weather, hazardData, units }) {
     }
 
     baseLayerRef.current.bringToBack();
-  }, [theme, basemapStyle]);
+  }, [skyTone, basemapStyle]);
 
   // Pooled weather tile layers (eliminates re-downloading on layer switch or radar animation!)
   useEffect(() => {
@@ -420,7 +420,7 @@ export default function MapView({ weather, hazardData, units }) {
       radius: 7,
       color: '#ffffff',
       weight: 2,
-      fillColor: theme === 'dark' ? '#38bdf8' : '#0284c7',
+      fillColor: skyTone === 'dark' ? '#38bdf8' : '#0284c7',
       fillOpacity: 1,
     })
       .bindTooltip(createTooltipNode(location?.name || 'Active location'), { direction: 'top' })
@@ -445,7 +445,7 @@ export default function MapView({ weather, hazardData, units }) {
       marker.bindTooltip(createTooltipNode(`${h.title} (${h.distanceKm ?? '--'} km)`), { direction: 'top' });
       marker.addTo(group);
     });
-  }, [hazards, lat, lon, location?.name, selectedEvent?.id, showHazards, theme]);
+  }, [hazards, lat, lon, location?.name, selectedEvent?.id, showHazards, skyTone]);
 
   const handleFocusEvent = (h) => {
     setSelectedEvent(h);
