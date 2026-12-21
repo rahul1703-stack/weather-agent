@@ -68,7 +68,11 @@ export default function HorizonBackdrop({
       data-weather-scene={skyCondition}
       aria-hidden="true"
     >
-      <sunrise-sunset-open ref={skyRef} aria-hidden="true" />
+      <sunrise-sunset-open
+        ref={skyRef}
+        aria-hidden="true"
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+      />
       <div className="horizon-readability-scrim" />
     </div>
   );

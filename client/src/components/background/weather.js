@@ -51,7 +51,7 @@ effects.innerHTML = `
   .light { background: linear-gradient(#46244935, #ff975438 50%, #ff975aee); }
   .grade { background: linear-gradient(#04132e, #122848); }
   .ridge {
-    top: auto; bottom: -8px; left: -3%; height: min(38%, 34vw); width: 106%;
+    top: auto; bottom: -8px; left: -3%; height: min(44%, 38vw); width: 106%;
     background: url("${asset("terrain.webp")}") center bottom / 100% 100% no-repeat;
     transform: var(--terrain-shift); transition: filter .8s, transform 1s ease-out;
   }
@@ -205,10 +205,10 @@ export function createAtmosphere(host) {
         }
         else if (changed)
             refreshParticles();
-        light.style.opacity = String(twilight * (clear ? .73 : .28));
-        grade.style.opacity = String(night * (clear ? .18 : .71));
-        vapor.style.opacity = String(profile.vapor * (1 - night * .5));
-        const dim = profile.terrain * (1 - .65 * night - .24 * twilight);
+        light.style.opacity = String(twilight * (clear ? .78 : .42));
+        grade.style.opacity = String(night * (clear ? .04 : .32));
+        vapor.style.opacity = String(profile.vapor * (1 - night * .35));
+        const dim = profile.terrain * (1 - .38 * night - .18 * twilight);
         ridge.style.filter = `brightness(${dim}) sepia(${twilight * .6})`;
     }
     return { update, disconnect };

@@ -245,129 +245,129 @@ function App() {
           isRefreshing={refreshStatus === 'refreshing'}
         />
 
-        <div className="pt-16">
-          <PullToRefreshIndicator
-            pullDistance={pullDistance}
-            status={refreshStatus}
-            progress={refreshProgress}
-            cue={atmosphereCue}
-          />
-        </div>
+          <div className="pt-16 relative z-10">
+            <PullToRefreshIndicator
+              pullDistance={pullDistance}
+              status={refreshStatus}
+              progress={refreshProgress}
+              cue={atmosphereCue}
+            />
+          </div>
 
-        <main
-          className="flex-1 w-full pb-24 lg:pb-8"
-          style={
-            pullDistance > 0 || refreshStatus === 'dissolving'
-              ? {
+          <main
+            className="flex-1 w-full pb-24 lg:pb-8 relative z-10"
+            style={
+              pullDistance > 0 || refreshStatus === 'dissolving'
+                ? {
                   transform: `translateY(${Math.min(36, Math.round(pullDistance * 0.42))}px)`,
                   transition:
                     refreshStatus === 'refreshing' || refreshStatus === 'dissolving'
                       ? 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)'
                       : 'none',
                 }
-              : undefined
-          }
-        >
-          {activeView === 'dashboard' && isLoading && !weather ? (
-            <DashboardSkeleton />
-          ) : activeView === 'dashboard' && weatherError && !weather ? (
-            <div className="max-w-lg mx-auto mt-14 px-4">
-              <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
-                <div className="desk-panel p-8 text-center flex flex-col items-center gap-3">
-                <LuTriangleAlert size={30} style={{ color: 'var(--accent-red)' }} aria-hidden="true" />
-                <h2 className="font-display text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Unable to load forecast
-                </h2>
-                <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  {weatherError.message}
-                </p>
-                {accuWeather?.current?.temp != null && (
-                  <p className="text-sm">
-                    {location?.name} · {Math.round(accuWeather.current.temp)}°{accuWeather.current.unit === 'imperial' ? 'F' : 'C'}
-                    {accuWeather.current.weatherText && ` · ${accuWeather.current.weatherText}`} · AccuWeather
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => handleRefreshCurrent()}
-                  className="topnav-btn mt-2"
-                  style={{
-                    backgroundColor: 'var(--accent-soft)',
-                    borderColor: 'var(--accent-border)',
-                    color: 'var(--accent)',
-                  }}
-                >
-                  Retry connection
-                </button>
-                </div>
-              </LiquidGlass>
-            </div>
-          ) : activeView === 'settings' ? (
-            <ErrorBoundary name="Settings">
-              <Suspense fallback={<DashboardSkeleton />}>
-                <SettingsView />
-              </Suspense>
-            </ErrorBoundary>
-          ) : activeView === 'explore' ? (
-            <ErrorBoundary name="Weather map">
-              <Suspense fallback={<DashboardSkeleton />}>
-                <MapView weather={weather} hazardData={hazardData} units={units} />
-              </Suspense>
-            </ErrorBoundary>
-          ) : (
-            <ErrorBoundary name="Forecast desk">
-              <ForecastDesk
-                weather={weather}
-                hazardData={hazardData}
-                isHazardsError={isHazardsError}
-                refetchHazards={refetchHazards}
-                accuWeather={accuWeather}
-                marineData={marineData}
-                skyState={skyState}
-                nowMs={nowMs}
-                location={location}
-                units={units}
-                onOpenExplore={() => setActiveView('explore')}
-              />
-            </ErrorBoundary>
-          )}
-        </main>
+                : undefined
+            }
+          >
+            {activeView === 'dashboard' && isLoading && !weather ? (
+              <DashboardSkeleton />
+            ) : activeView === 'dashboard' && weatherError && !weather ? (
+              <div className="max-w-lg mx-auto mt-14 px-4">
+                <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
+                  <div className="desk-panel p-8 text-center flex flex-col items-center gap-3">
+                    <LuTriangleAlert size={30} style={{ color: 'var(--accent-red)' }} aria-hidden="true" />
+                    <h2 className="font-display text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
+                      Unable to load forecast
+                    </h2>
+                    <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      {weatherError.message}
+                    </p>
+                    {accuWeather?.current?.temp != null && (
+                      <p className="text-sm">
+                        {location?.name} · {Math.round(accuWeather.current.temp)}°{accuWeather.current.unit === 'imperial' ? 'F' : 'C'}
+                        {accuWeather.current.weatherText && ` · ${accuWeather.current.weatherText}`} · AccuWeather
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleRefreshCurrent()}
+                      className="topnav-btn mt-2"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'var(--accent-border)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      Retry connection
+                    </button>
+                  </div>
+                </LiquidGlass>
+              </div>
+            ) : activeView === 'settings' ? (
+              <ErrorBoundary name="Settings">
+                <Suspense fallback={<DashboardSkeleton />}>
+                  <SettingsView />
+                </Suspense>
+              </ErrorBoundary>
+            ) : activeView === 'explore' ? (
+              <ErrorBoundary name="Weather map">
+                <Suspense fallback={<DashboardSkeleton />}>
+                  <MapView weather={weather} hazardData={hazardData} units={units} />
+                </Suspense>
+              </ErrorBoundary>
+            ) : (
+              <ErrorBoundary name="Forecast desk">
+                <ForecastDesk
+                  weather={weather}
+                  hazardData={hazardData}
+                  isHazardsError={isHazardsError}
+                  refetchHazards={refetchHazards}
+                  accuWeather={accuWeather}
+                  marineData={marineData}
+                  skyState={skyState}
+                  nowMs={nowMs}
+                  location={location}
+                  units={units}
+                  onOpenExplore={() => setActiveView('explore')}
+                />
+              </ErrorBoundary>
+            )}
+          </main>
 
-        <footer
-          className="hidden lg:block border-t py-4 px-6 text-center text-xs tabular-nums"
-          style={{
-            backgroundColor: 'var(--bg-header)',
-            backdropFilter: 'var(--glass-blur-sm)',
-            WebkitBackdropFilter: 'var(--glass-blur-sm)',
-            borderColor: 'var(--border-hairline)',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          {APP_NAME} · {APP_TAGLINE}
-          {weather?.meta?.cachedAt && (
-            <span> · Synced {new Date(weather.meta.cachedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
-          )}
-        </footer>
+          <footer
+            className="hidden lg:block border-t py-4 px-6 text-center text-xs tabular-nums relative z-10"
+            style={{
+              backgroundColor: 'var(--bg-header)',
+              backdropFilter: 'var(--glass-blur-sm)',
+              WebkitBackdropFilter: 'var(--glass-blur-sm)',
+              borderColor: 'var(--border-hairline)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {APP_NAME} · {APP_TAGLINE}
+            {weather?.meta?.cachedAt && (
+              <span> · Synced {new Date(weather.meta.cachedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+            )}
+          </footer>
 
-        <LocationsDrawer isOpen={isLocationsOpen} onClose={() => setLocationsOpen(false)} />
+          <LocationsDrawer isOpen={isLocationsOpen} onClose={() => setLocationsOpen(false)} />
 
-        <WeatherChangeBriefStack
-          briefs={briefs}
-          onDismiss={dismissBrief}
-          onDismissTop={dismissTopBrief}
-          onAction={handleBriefAction}
-          onPauseChange={setBriefsPaused}
-        />
-
-        <div className="lg:hidden">
-          <BottomNavBar
-            activeView={activeView}
-            setActiveView={setActiveView}
-            onOpenDrawer={() => setLocationsOpen(true)}
-            isLocationsOpen={isLocationsOpen}
+          <WeatherChangeBriefStack
+            briefs={briefs}
+            onDismiss={dismissBrief}
+            onDismissTop={dismissTopBrief}
+            onAction={handleBriefAction}
+            onPauseChange={setBriefsPaused}
           />
+
+          <div className="lg:hidden">
+            <BottomNavBar
+              activeView={activeView}
+              setActiveView={setActiveView}
+              onOpenDrawer={() => setLocationsOpen(true)}
+              isLocationsOpen={isLocationsOpen}
+            />
+          </div>
         </div>
-      </div>
     </MotionConfig>
   );
 }

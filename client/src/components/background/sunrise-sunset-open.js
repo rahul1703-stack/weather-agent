@@ -87,7 +87,7 @@ export class SunriseSunsetOpen extends HTMLElement {
     constructor() {
         super();
         this.root.append(backgroundTemplate.content.cloneNode(true));
-        this.root.querySelector(".stars").style.setProperty("--points", Array.from({ length: 125 }, (_, i) => `${i * 37.713 % 100}vw ${(i * i * 1.319 + 9) % 85}vh 0 ${i % 7 ? "-.4" : ".35"}px #effaff`).join(","));
+        this.root.querySelector(".stars").style.setProperty("--points", Array.from({ length: 125 }, (_, i) => `${i * 37.713 % 100}vw ${(i * i * 1.319 + 9) % 85}vh 0 ${i % 5 === 0 ? ".85" : i % 2 === 0 ? ".35" : "-.1"}px #ffffff`).join(","));
         this.atmosphere = createAtmosphere(this.root.querySelector(".world"));
     }
     set props(value) {
@@ -120,9 +120,13 @@ export class SunriseSunsetOpen extends HTMLElement {
         }
         const light = conditions[weather].transmission;
         positionDisc(this.root.querySelector(".sky-sun"), state.sun, light);
-        positionDisc(moon, state.moon, light * (state.night + state.dusk * .4));
-        this.root.querySelector(".starfield").style.opacity =
-            String(weather === "clear" ? state.night : 0);
+        positionDisc(moon, state.moon, Math.max(.32, light) * (state.night + state.dusk * .45));
+        const starVisibility = weather === "clear"
+            ? state.night
+            : (weather === "cloudy" || weather === "haze" || weather === "wind" || weather === "smog")
+                ? state.night * .45
+                : 0;
+        this.root.querySelector(".starfield").style.opacity = String(starVisibility);
         if (this.times.now === undefined && !document.hidden) {
             this.timer = window.setTimeout(this.update, 60000 - Date.now() % 60000);
         }
