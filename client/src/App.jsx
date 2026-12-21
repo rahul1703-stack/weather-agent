@@ -10,7 +10,8 @@ import { useMarine } from './hooks/useMarine';
 import { useGeolocation } from './hooks/useGeolocation';
 import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useWeatherChangeBriefs } from './hooks/useWeatherChangeBriefs';
-import { getWeatherInfo } from './utils/weatherCodes';
+import { getHourlyStartIndex } from './utils/formatters';
+import { getWeatherInfo, mapToSkyCondition } from './utils/weatherCodes';
 import { getAtmosphereCue } from './utils/weatherChangeRules';
 import { clockTime, computeSkyState, toWallClockHHmm } from './utils/skyMotion';
 import { requestFreshFetch, reverseGeocode } from './lib/api';
@@ -40,6 +41,7 @@ function App() {
   const isLocationsOpen = useAppStore((s) => s.isLocationsOpen);
   const setLocationsOpen = useAppStore((s) => s.setLocationsOpen);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
+  const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
   const skyTimeMinutes = useAppStore((s) => s.skyTimeMinutes);
   const setSkyTimeMinutes = useAppStore((s) => s.setSkyTimeMinutes);
   const queryClient = useQueryClient();
@@ -137,6 +139,36 @@ function App() {
     return getWeatherInfo(weather.current.weather_code, isDay);
   }, [weather]);
 
+  const skyCondition = useMemo(() => {
+    const hourly = weather?.hourly;
+    const aq = weather?.airQuality?.current || weather?.airQuality;
+    const startIdx = getHourlyStartIndex(hourly);
+    let activeCode = weather?.current?.weather_code ?? 0;
+    let activeCloud = weather?.current?.cloud_cover ?? null;
+    let activePrecip = weather?.current?.precipitation ?? 0;
+    let activeWind = weather?.current?.wind_speed_10m ?? 0;
+    let activeVis = hourly?.visibility?.[startIdx] ?? hourly?.visibility?.[0] ?? null;
+
+    if (selectedHourOffset != null && selectedHourOffset > 0 && hourly?.time?.length) {
+      const idx = Math.min(hourly.time.length - 1, startIdx + selectedHourOffset);
+      activeCode = hourly.weather_code?.[idx] ?? activeCode;
+      activeCloud = hourly.cloud_cover?.[idx] ?? activeCloud;
+      activePrecip = hourly.precipitation?.[idx] ?? activePrecip;
+      activeWind = hourly.wind_speed_10m?.[idx] ?? activeWind;
+      activeVis = hourly.visibility?.[idx] ?? activeVis;
+    }
+
+    return mapToSkyCondition({
+      weatherCode: activeCode,
+      cloudCover: activeCloud,
+      precip: activePrecip,
+      windSpeed: activeWind,
+      visibilityM: activeVis,
+      usAqi: aq?.us_aqi ?? null,
+      units,
+    });
+  }, [weather, selectedHourOffset, units]);
+
   const atmosphereCue = useMemo(
     () =>
       getAtmosphereCue({
@@ -195,6 +227,15 @@ function App() {
           isDay={skyTimeMinutes != null ? skyState.sun.up : weatherInfo.isDay}
           ambientKey={weatherInfo.ambientKey}
           skyState={skyState}
+          skyCondition={skyCondition}
+          sunrise={weather?.daily?.sunrise?.[0]}
+          sunset={weather?.daily?.sunset?.[0]}
+          moonrise={marineData?.moon?.moonrise}
+          moonset={marineData?.moon?.moonset}
+          moonPhase={marineData?.moon?.phase ?? 0.25}
+          timezone={weather?.timezone}
+          skyTimeMinutes={skyTimeMinutes}
+          nowMs={nowMs}
         />
 
         <TopNav

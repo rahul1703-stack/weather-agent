@@ -59,4 +59,54 @@ export function getAllWeatherCodes() {
   return { ...weatherCodeMap };
 }
 
+/**
+ * Map live Open-Meteo WMO code + telemetry + AQI into one of the 20
+ * `Weather-background` conditions (`clear`, `cloudy`, `overcast`, `rain`,
+ * `drizzle`, `showers`, `freezing-rain`, `sleet`, `snow`, `flurries`,
+ * `blizzard`, `storm`, `fog`, `mist`, `haze`, `smog`, `smoke`, `dust`,
+ * `wind`, `hail`).
+ */
+export function mapToSkyCondition({
+  weatherCode = 0,
+  cloudCover = null,
+  precip = 0,
+  windSpeed = 0,
+  visibilityM = null,
+  usAqi = null,
+  units = 'metric',
+} = {}) {
+  const windKmh = units === 'imperial' ? (windSpeed || 0) * 1.60934 : (windSpeed || 0);
+  const precipMm = units === 'imperial' ? (precip || 0) * 25.4 : (precip || 0);
+
+  if (weatherCode === 96 || weatherCode === 99) return 'hail';
+  if (weatherCode === 95) return 'storm';
+  if (weatherCode === 85 || weatherCode === 86) return windKmh >= 38 ? 'blizzard' : 'snow';
+  if (weatherCode === 82) return 'storm';
+  if (weatherCode === 80 || weatherCode === 81) return 'showers';
+  if (weatherCode === 77) return 'flurries';
+  if (weatherCode === 75) return windKmh >= 38 ? 'blizzard' : 'snow';
+  if (weatherCode === 71 || weatherCode === 73) {
+    return weatherCode === 71 && precipMm > 0 && precipMm < 0.35 ? 'flurries' : 'snow';
+  }
+  if (weatherCode === 66 || weatherCode === 67) return 'freezing-rain';
+  if (weatherCode === 61 || weatherCode === 63 || weatherCode === 65) {
+    return weatherCode === 61 && precipMm > 0 && precipMm < 0.5 ? 'drizzle' : 'rain';
+  }
+  if (weatherCode === 56 || weatherCode === 57) return 'sleet';
+  if (weatherCode === 51 || weatherCode === 53 || weatherCode === 55) return 'drizzle';
+  if (weatherCode === 45 || weatherCode === 48) {
+    return visibilityM != null && visibilityM > 1200 ? 'mist' : 'fog';
+  }
+  if (weatherCode === 3) return 'overcast';
+  if (weatherCode === 2) return 'cloudy';
+  if (weatherCode === 1 && cloudCover != null && cloudCover >= 50) return 'cloudy';
+
+  // Clear WMO sky modulated by real local AQI, visibility, and wind telemetry
+  if (usAqi != null && usAqi >= 150 && (visibilityM == null || visibilityM < 7000)) return 'smog';
+  if (usAqi != null && usAqi >= 110 && (visibilityM == null || visibilityM < 8500)) return 'haze';
+  if (windKmh >= 38) return 'wind';
+  if (cloudCover != null && cloudCover >= 65) return 'cloudy';
+  return 'clear';
+}
+
 export default weatherCodeMap;

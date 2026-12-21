@@ -24,6 +24,7 @@
   --text-primary: #0f172a;
   --text-secondary: #1e293b;
   --text-tertiary: #334155;
+  --lg-text-shadow: 0 1px 2px rgba(255, 255, 255, 0.72);
 
   --accent: #0284c7;
   --accent-blue: #0284c7;
@@ -85,6 +86,7 @@
   --text-primary: #f8fafc;
   --text-secondary: #e2e8f0;
   --text-tertiary: #cbd5e1;
+  --lg-text-shadow: 0 1px 3px rgba(2, 6, 23, 0.62);
 
   --accent: #38bdf8;
   --accent-blue: #38bdf8;
@@ -183,83 +185,42 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
-/* Atmospheric horizon backdrop synced with Sunrise Card adaptive colour scheme */
+/* Dynamic animated photographic & canvas weather background (`<sunrise-sunset-open>`) */
 .horizon-backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
   background-color: var(--bg-canvas);
-  background-image: var(--horizon-wash), linear-gradient(180deg, #a6d1fb 0%, #d4eaff 50%, #edf6ff 100%);
-  transition: background-image 500ms cubic-bezier(0.22, 1, 0.36, 1), background-color 300ms ease;
 }
 
-[data-theme="dark"] .horizon-backdrop {
-  background-image: var(--horizon-wash), linear-gradient(180deg, #4b7bc0 0%, #2b4c82 48%, #101e38 100%);
-}
-
-.horizon-sky-layer {
+.horizon-readability-scrim {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: opacity 700ms ease;
+  background: linear-gradient(
+    180deg,
+    rgba(240, 247, 255, 0.50) 0%,
+    rgba(232, 242, 255, 0.36) 52%,
+    rgba(224, 236, 252, 0.44) 100%
+  );
+  transition: background 500ms ease;
 }
 
-.horizon-sky-layer.is-dawn {
-  opacity: var(--sky-dawn);
-  background-image: linear-gradient(180deg, #c7d2fe 0%, #f6d3c7 52%, #fef2dc 100%);
-}
-
-.horizon-sky-layer.is-dusk {
-  opacity: var(--sky-dusk);
-  background-image: linear-gradient(180deg, #c4b5fd 0%, #f5c6d6 52%, #fde7c7 100%);
-}
-
-.horizon-sky-layer.is-night {
-  opacity: var(--sky-night);
-  background-image: linear-gradient(180deg, #7e96cc 0%, #b3c4e6 52%, #dfe7f6 100%);
-}
-
-[data-theme="dark"] .horizon-sky-layer.is-dawn {
-  background-image: linear-gradient(180deg, #647ec5 0%, #b88385 56%, #242138 100%);
-}
-
-[data-theme="dark"] .horizon-sky-layer.is-dusk {
-  background-image: linear-gradient(180deg, #5267ad 0%, #a9657c 56%, #211c33 100%);
-}
-
-[data-theme="dark"] .horizon-sky-layer.is-night {
-  background-image: linear-gradient(180deg, #1a3262 0%, #102247 54%, #09132a 100%);
-}
-
-/* Whole-app sky phase accents synced with Sunrise & Sunset arc */
-[data-sky-phase="dawn"] {
-  --hero-sky-wash: linear-gradient(155deg, rgba(251, 146, 60, 0.16) 0%, rgba(244, 114, 182, 0.09) 42%, transparent 68%);
-}
-
-[data-sky-phase="dusk"] {
-  --hero-sky-wash: linear-gradient(155deg, rgba(245, 158, 11, 0.16) 0%, rgba(168, 85, 247, 0.10) 42%, transparent 68%);
-}
-
-[data-sky-phase="night"] {
-  --hero-sky-wash: linear-gradient(155deg, rgba(30, 58, 138, 0.15) 0%, rgba(14, 165, 233, 0.08) 44%, transparent 68%);
-}
-
-[data-theme="dark"][data-sky-phase="dawn"] {
-  --hero-sky-wash: linear-gradient(155deg, rgba(251, 146, 60, 0.17) 0%, rgba(184, 131, 133, 0.10) 44%, transparent 70%);
-}
-
-[data-theme="dark"][data-sky-phase="dusk"] {
-  --hero-sky-wash: linear-gradient(155deg, rgba(169, 101, 124, 0.18) 0%, rgba(88, 109, 179, 0.12) 44%, transparent 70%);
-}
-
-[data-theme="dark"][data-sky-phase="night"] {
-  --hero-sky-wash: linear-gradient(155deg, rgba(30, 64, 175, 0.22) 0%, rgba(15, 23, 42, 0.12) 46%, transparent 70%);
+[data-theme="dark"] .horizon-readability-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 12, 28, 0.30) 0%,
+    rgba(6, 12, 28, 0.14) 50%,
+    rgba(6, 12, 28, 0.34) 100%
+  );
 }
 
 /* Keep backgrounds transparent (< 0.1 alpha) so LiquidGlass displacement remains crystal clear */
 .desk-panel {
   border-radius: 28px;
+  text-shadow: var(--lg-text-shadow);
 }
 
 .desk-subpanel {
@@ -270,6 +231,7 @@ input {
 
 .hero-horizon-panel {
   border-radius: 28px;
+  text-shadow: var(--lg-text-shadow);
 }
 
 /* Top Navigation Bar */
@@ -280,6 +242,7 @@ input {
   right: 0;
   z-index: 40;
   height: 64px;
+  text-shadow: var(--lg-text-shadow);
 }
 
 .topnav-btn {
