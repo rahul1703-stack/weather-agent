@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { LuCompass, LuRadio, LuThermometer, LuWaves } from 'react-icons/lu';
 import { useIndianWeather } from '../../hooks/useIndianWeather';
 import LiquidGlass from '../ui/LiquidGlass';
@@ -20,7 +21,7 @@ function formatHourShort(isoStr) {
 /**
  * RegionalMarineCard — Regional station telemetry (when in India) and live Ocean, Wave & Tide conditions.
  */
-export default function RegionalMarineCard({ marineData, isMarineLoading, units = 'metric' }) {
+function RegionalMarineCard({ marineData, isMarineLoading, units = 'metric' }) {
   const { data: indianRes, isLoading: isIndianLoading } = useIndianWeather();
 
   const hasIndian = Boolean(indianRes?.success && indianRes?.data);
@@ -244,3 +245,5 @@ export default function RegionalMarineCard({ marineData, isMarineLoading, units 
     </div>
   );
 }
+
+export default memo(RegionalMarineCard);

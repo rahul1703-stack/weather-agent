@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { LuArrowUpRight, LuRadar, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import LiquidGlass from '../ui/LiquidGlass';
@@ -30,7 +30,7 @@ const TIER_BADGES = {
  * EmbeddedRadarPanel — Live proximity radar canvas embedded on the Forecast Desk.
  * Plots nearby SACHET/GDACS/USGS/EONET events around the active coordinates.
  */
-export default function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
+function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
   const theme = useAppStore((s) => s.theme);
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
@@ -255,3 +255,5 @@ export default function EmbeddedRadarPanel({ hazardData, location, onOpenExplore
     </LiquidGlass>
   );
 }
+
+export default memo(EmbeddedRadarPanel);

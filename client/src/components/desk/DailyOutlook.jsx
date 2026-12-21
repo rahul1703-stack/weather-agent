@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { LuDroplets } from 'react-icons/lu';
 import { formatDay, formatTemp } from '../../utils/formatters';
 import WeatherIcon from '../ui/WeatherIcon';
@@ -7,7 +7,7 @@ import LiquidGlass from '../ui/LiquidGlass';
 /**
  * DailyOutlook — 7-day Open-Meteo range forecast with optional AccuWeather 15-day toggle.
  */
-export default function DailyOutlook({ daily, units, accuWeather }) {
+function DailyOutlook({ daily, units, accuWeather }) {
   const [rangeMode, setRangeMode] = useState('7day'); // '7day' | '15day'
 
   const openMeteoDays = useMemo(() => {
@@ -166,3 +166,5 @@ export default function DailyOutlook({ daily, units, accuWeather }) {
     </LiquidGlass>
   );
 }
+
+export default memo(DailyOutlook);

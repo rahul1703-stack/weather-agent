@@ -17,6 +17,7 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       retry: 2,
+      gcTime: 30 * 60 * 1000,
     },
   },
 });

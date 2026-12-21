@@ -20,7 +20,7 @@ import useAppStore from './stores/appStore';
 import HorizonBackdrop from './components/layout/HorizonBackdrop';
 import LiquidGlass from './components/ui/LiquidGlass';
 import TopNav from './components/layout/TopNav';
-import LocationsDrawer from './components/layout/LocationsDrawer';
+const LocationsDrawer = lazy(() => import('./components/layout/LocationsDrawer'));
 import ForecastDesk from './components/views/ForecastDesk';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { DashboardSkeleton } from './components/ui/SkeletonLoader';
@@ -127,6 +127,10 @@ function App() {
     ]);
     setRefreshGeneration((g) => g + 1);
   }, [setSelectedHourOffset, setSkyTimeMinutes, refetchWeather, refetchHazards, queryClient]);
+
+  const handleOpenDrawer = useCallback(() => setLocationsOpen(true), [setLocationsOpen]);
+  const handleCloseDrawer = useCallback(() => setLocationsOpen(false), [setLocationsOpen]);
+  const handleOpenExplore = useCallback(() => setActiveView('explore'), [setActiveView]);
 
   const { pullDistance, status: refreshStatus, progress: refreshProgress, triggerRefresh } = usePullToRefresh(
     handleRefreshCurrent,
@@ -241,7 +245,7 @@ function App() {
         <TopNav
           onRefresh={triggerRefresh}
           onLocateGPS={handleLocateGPS}
-          onOpenDrawer={() => setLocationsOpen(true)}
+          onOpenDrawer={handleOpenDrawer}
           isRefreshing={refreshStatus === 'refreshing'}
         />
 
@@ -327,7 +331,7 @@ function App() {
                   nowMs={nowMs}
                   location={location}
                   units={units}
-                  onOpenExplore={() => setActiveView('explore')}
+                  onOpenExplore={handleOpenExplore}
                 />
               </ErrorBoundary>
             )}
@@ -349,7 +353,11 @@ function App() {
             )}
           </footer>
 
-          <LocationsDrawer isOpen={isLocationsOpen} onClose={() => setLocationsOpen(false)} />
+          {isLocationsOpen && (
+        <Suspense fallback={null}>
+          <LocationsDrawer isOpen={isLocationsOpen} onClose={handleCloseDrawer} />
+        </Suspense>
+      )}
 
           <WeatherChangeBriefStack
             briefs={briefs}
@@ -363,7 +371,7 @@ function App() {
             <BottomNavBar
               activeView={activeView}
               setActiveView={setActiveView}
-              onOpenDrawer={() => setLocationsOpen(true)}
+              onOpenDrawer={handleOpenDrawer}
               isLocationsOpen={isLocationsOpen}
             />
           </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   LuActivity,
   LuArrowUpRight,
@@ -55,7 +55,7 @@ function normalizeCategory(event) {
  * HazardsFeedCard — Full risk tier matrix, official SACHET/AccuWeather warnings,
  * filterable nearby hazard feed, and per-provider health status.
  */
-export default function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
+function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
   const [activeTab, setActiveTab] = useState('all');
 
   const hazards = useMemo(() => hazardData?.hazards ?? [], [hazardData?.hazards]);
@@ -260,3 +260,5 @@ export default function HazardsFeedCard({ hazardData, accuWeather, isError, refe
     </LiquidGlass>
   );
 }
+
+export default memo(HazardsFeedCard);

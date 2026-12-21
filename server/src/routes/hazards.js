@@ -5,7 +5,7 @@
  */
 
 import express from 'express';
-import { createCacheMiddleware } from '../middleware/cache.js';
+import { cache, createCacheMiddleware } from '../middleware/cache.js';
 import { config } from '../config.js';
 import { logger } from '../utils/logger.js';
 
@@ -48,12 +48,15 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       }
     };
 
-    // Fetch all data sources in parallel with individual error boundary protection
+    const GLOBAL_HAZARD_TTL_MS = 5 * 60 * 1000;
+    // Fetch all data sources in parallel with shared upstream feed caching & error boundaries
     const [eonetRes, usgsRes, gdacsRes, sachetRes, weather] = await Promise.all([
-      fetchProvider(() => fetchEONETEvents(), 'EONET'),
-      fetchProvider(() => fetchUSGSEarthquakes(), 'USGS'),
-      fetchProvider(() => fetchGDACSAlerts(), 'GDACS'),
-      isIndia ? fetchProvider(() => fetchSACHETAlerts(), 'SACHET') : Promise.resolve({ data: [], status: 'inactive' }),
+      fetchProvider(() => cache.getOrFetch('upstream:hazards:eonet', GLOBAL_HAZARD_TTL_MS, fetchEONETEvents), 'EONET'),
+      fetchProvider(() => cache.getOrFetch('upstream:hazards:usgs', GLOBAL_HAZARD_TTL_MS, fetchUSGSEarthquakes), 'USGS'),
+      fetchProvider(() => cache.getOrFetch('upstream:hazards:gdacs', GLOBAL_HAZARD_TTL_MS, fetchGDACSAlerts), 'GDACS'),
+      isIndia
+        ? fetchProvider(() => cache.getOrFetch('upstream:hazards:sachet', GLOBAL_HAZARD_TTL_MS, fetchSACHETAlerts), 'SACHET')
+        : Promise.resolve({ data: [], status: 'inactive' }),
       getWeather(lat, lon, 'metric').catch(() => null),
     ]);
 

@@ -5,7 +5,16 @@
  * @param {string} [units='metric'] - 'metric' or 'imperial'
  * @returns {Promise<Object>} Weather data
  */
+import { cache } from '../middleware/cache.js';
+
+const UPSTREAM_WEATHER_TTL_MS = 5 * 60 * 1000;
+
 export async function getWeather(lat, lon, units = 'metric') {
+  const key = `upstream:om:weather:${Number(lat).toFixed(3)}:${Number(lon).toFixed(3)}:${units}`;
+  return cache.getOrFetch(key, UPSTREAM_WEATHER_TTL_MS, () => fetchWeatherUpstream(lat, lon, units));
+}
+
+async function fetchWeatherUpstream(lat, lon, units = 'metric') {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   
   url.searchParams.append('latitude', lat.toString());
@@ -41,6 +50,11 @@ export async function getWeather(lat, lon, units = 'metric') {
  * @returns {Promise<Object>} Air quality data
  */
 export async function getAirQuality(lat, lon) {
+  const key = `upstream:om:aqi:${Number(lat).toFixed(3)}:${Number(lon).toFixed(3)}`;
+  return cache.getOrFetch(key, UPSTREAM_WEATHER_TTL_MS, () => fetchAirQualityUpstream(lat, lon));
+}
+
+async function fetchAirQualityUpstream(lat, lon) {
   const url = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');
   url.searchParams.append('latitude', lat.toString());
   url.searchParams.append('longitude', lon.toString());

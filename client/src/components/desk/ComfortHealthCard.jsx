@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { LuActivity, LuDroplets, LuEye, LuFlower2, LuWind } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import {
@@ -24,7 +25,7 @@ function getIndexColor(category = '') {
  * ComfortHealthCard — Compound instrument card for AQI, Humidity, Visibility,
  * AccuWeather Pollen, and Health/Activity Indices.
  */
-export default function ComfortHealthCard({ current, hourly, airQuality, units, accuWeather }) {
+function ComfortHealthCard({ current, hourly, airQuality, units, accuWeather }) {
   const aqiObj = airQuality?.current || airQuality;
   const aqi = aqiObj?.us_aqi;
   const aqiInfo = getAQIInfo(aqi);
@@ -188,3 +189,5 @@ export default function ComfortHealthCard({ current, hourly, airQuality, units, 
     </LiquidGlass>
   );
 }
+
+export default memo(ComfortHealthCard);

@@ -43,6 +43,9 @@ app.use(
     },
   })
 );
+import { createCompressionMiddleware } from './middleware/compression.js';
+
+app.use(createCompressionMiddleware());
 app.use(express.json({ limit: '16kb' }));
 
 // Rate limiting with headroom for map tile bursts

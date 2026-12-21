@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { LuDroplets, LuHistory, LuRotateCcw } from 'react-icons/lu';
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
@@ -37,7 +37,7 @@ function CustomChartTooltip({ active, payload, units, windUnit }) {
  * HourlyScrubber — 24h interactive hourly timeline & Recharts trend curve,
  * with optional AccuWeather 72h outlook and lazy-fetched 24h observed history.
  */
-export default function HourlyScrubber({ hourly, units, accuWeather, timezone }) {
+function HourlyScrubber({ hourly, units, accuWeather, timezone }) {
   const location = useAppStore((s) => s.location);
   const windUnit = useAppStore((s) => s.windUnit);
   const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
@@ -307,3 +307,5 @@ export default function HourlyScrubber({ hourly, units, accuWeather, timezone })
     </LiquidGlass>
   );
 }
+
+export default memo(HourlyScrubber);

@@ -74,8 +74,38 @@ export const cache = {
    */
   clear() {
     cacheStore.clear();
+  },
+
+  /**
+   * Deduplicates concurrent upstream fetches and caches non-null results.
+   */
+  async getOrFetch(key, ttlMs, fetcher, { forceRefresh = false } = {}) {
+    if (!forceRefresh) {
+      const cached = cache.get(key);
+      if (cached !== undefined) return cached;
+    }
+
+    const flightKey = forceRefresh ? `${key}::refresh` : key;
+    if (inFlight.has(flightKey)) {
+      return inFlight.get(flightKey);
+    }
+
+    const promise = (async () => {
+      const data = await fetcher();
+      if (data !== undefined && data !== null) {
+        cache.set(key, data, ttlMs);
+      }
+      return data;
+    })().finally(() => {
+      inFlight.delete(flightKey);
+    });
+
+    inFlight.set(flightKey, promise);
+    return promise;
   }
 };
+
+const inFlight = new Map();
 
 // Periodic cleanup interval (5 minutes)
 setInterval(() => {
@@ -107,8 +137,11 @@ export function createCacheMiddleware(ttlMs) {
     const cachedData = isForceRefresh ? undefined : cache.get(key);
 
     if (cachedData !== undefined) {
+      res.setHeader('X-Cache', 'HIT');
+      res.setHeader('Cache-Control', `public, max-age=${Math.max(1, Math.floor(ttlMs / 1000))}`);
       return res.json(cachedData);
     }
+    res.setHeader('X-Cache', 'MISS');
 
     const originalJson = res.json.bind(res);
     res.json = (body) => {

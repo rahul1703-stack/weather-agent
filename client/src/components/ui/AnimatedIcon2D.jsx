@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import clearDay from '@meteocons/svg/flat/clear-day.svg?raw';
 import clearNight from '@meteocons/svg/flat/clear-night.svg?raw';
 import cloudy from '@meteocons/svg/flat/cloudy.svg?raw';
@@ -70,21 +70,26 @@ function normalizeSvgInner(rawSvg) {
     .replace(/#202939/gi, 'var(--icon-ink-stroke)');
 }
 
-const normalizedIcons = Object.fromEntries(
-  Object.entries(rawIcons).map(([key, svg]) => [key, normalizeSvgInner(svg)])
-);
-
-function scopeSvgIds(inner, scope) {
+function prepareIcon(rawSvg) {
+  const inner = normalizeSvgInner(rawSvg);
   const ids = new Set();
   inner.replace(/\b(?:clipPath|mask)[^>]*\bid="([^"]+)"/g, (_, id) => {
     ids.add(id);
     return _;
   });
-  // Also scope any clip0_ / mask0_ IDs cleanly so multiple icons never collide
   inner.replace(/\bid="((?:clip|mask)[^"]+)"/g, (_, id) => {
     ids.add(id);
     return _;
   });
+  return { inner, ids: Array.from(ids) };
+}
+
+const normalizedIcons = Object.fromEntries(
+  Object.entries(rawIcons).map(([key, svg]) => [key, prepareIcon(svg)])
+);
+
+function scopeSvgIds({ inner, ids }, scope) {
+  if (ids.length === 0) return inner;
   let scoped = inner;
   for (const id of ids) {
     const nextId = `${id}_${scope}`;
@@ -95,15 +100,15 @@ function scopeSvgIds(inner, scope) {
   return scoped;
 }
 
-export default function AnimatedIcon2D({
+const AnimatedIcon2D = memo(function AnimatedIcon2D({
   name,
   label,
   size = 56,
   className = '',
 }) {
   const uid = useId().replace(/:/g, '');
-  const baseInner = normalizedIcons[name] || normalizedIcons.cloudy;
-  const scopedInner = useMemo(() => scopeSvgIds(baseInner, uid), [baseInner, uid]);
+  const iconEntry = normalizedIcons[name] || normalizedIcons.cloudy;
+  const scopedInner = useMemo(() => scopeSvgIds(iconEntry, uid), [iconEntry, uid]);
 
   return (
     <svg
@@ -118,4 +123,6 @@ export default function AnimatedIcon2D({
       dangerouslySetInnerHTML={{ __html: scopedInner }}
     />
   );
-}
+});
+
+export default AnimatedIcon2D;

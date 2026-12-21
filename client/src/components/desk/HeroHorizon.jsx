@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { LuClock, LuDroplets, LuMapPin, LuRotateCcw, LuShieldAlert, LuSunMedium } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import { formatTemp, formatTempFull, formatTime, getHourlyStartIndex } from '../../utils/formatters';
@@ -52,7 +53,7 @@ function deriveNextChange(hourly, currentTemp, units) {
  * HeroHorizon — Primary weather anchor with scrubbed-hour preview,
  * AccuWeather MinuteCast 120m nowcast, RealFeel Shade, and active hazard pill.
  */
-export default function HeroHorizon({ current, daily, hourly, location, units, hazardData, accuWeather, skyState, timezone, updatedAt }) {
+function HeroHorizon({ current, daily, hourly, location, units, hazardData, accuWeather, skyState, timezone, updatedAt }) {
   const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
   const skyTimeMinutes = useAppStore((s) => s.skyTimeMinutes);
@@ -279,3 +280,5 @@ export default function HeroHorizon({ current, daily, hourly, location, units, h
     </LiquidGlass>
   );
 }
+
+export default memo(HeroHorizon);

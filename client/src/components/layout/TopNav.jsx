@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   LuBookmark,
   LuCloudSun,
@@ -20,7 +20,7 @@ import LiquidGlass from '../ui/LiquidGlass';
  * TopNav — Fixed Forecast Desk navigation bar with Ctrl+K place search,
  * view switcher, unit toggle, theme toggle, GPS, refresh, and saved locations.
  */
-export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
+function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
   const theme = useAppStore((s) => s.theme);
@@ -286,3 +286,5 @@ export default function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefresh
     </LiquidGlass>
   );
 }
+
+export default memo(TopNav);

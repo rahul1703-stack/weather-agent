@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import '../background/sunrise-sunset-open.js';
 import { clockTime, toWallClockHHmm } from '../../utils/skyMotion';
 
@@ -14,7 +14,7 @@ function toValidDate(iso) {
  * sun/moon arcs, starfield, and canvas rain/snow/lightning), synced live with
  * SkyGuard's telemetry and Light/Dark readability scrims.
  */
-export default function HorizonBackdrop({
+function HorizonBackdrop({
   isDay = true,
   ambientKey = 'clear',
   skyState,
@@ -77,3 +77,5 @@ export default function HorizonBackdrop({
     </div>
   );
 }
+
+export default memo(HorizonBackdrop);
