@@ -14,12 +14,12 @@ import {
 import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
 
+const MOBILE_NAV_QUERY = '(max-width: 780px)';
+
 /**
- * TopNav — SkyGuard desktop/tablet fixed navigation bar (`>= 781px`), styled
- * after the SkyGuard navigation spec with container-responsive layout, Ctrl+K
- * combobox search, view switcher, unit toggle, GPS locate, refresh, and saved badge.
+ * TopNavDesktop — SkyGuard desktop/tablet fixed navigation bar (`>= 781px`).
  */
-function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
+function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
   const units = useAppStore((s) => s.units);
@@ -265,4 +265,24 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
   );
 }
 
-export default memo(TopNav);
+/**
+ * Gated by the `(max-width: 780px)` media query so mobile viewports never mount
+ * desktop navigation listeners or location search hooks.
+ */
+const TopNav = memo(function TopNav(props) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia(MOBILE_NAV_QUERY).matches
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_NAV_QUERY);
+    const onChange = (e) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  if (isMobile) return null;
+  return <TopNavDesktop {...props} />;
+});
+
+export default TopNav;

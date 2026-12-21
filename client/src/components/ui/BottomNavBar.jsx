@@ -1,10 +1,13 @@
-import { memo, useCallback } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useState } from 'react';
 import useAppStore from '../../stores/appStore';
-import SkyguardNavbar from './SkyguardNavbar';
+
+const SkyguardNavbar = lazy(() => import('./SkyguardNavbar'));
+const MOBILE_NAV_QUERY = '(max-width: 780px)';
 
 /**
- * BottomNavBar — Mobile responsive navigation footer (`<= 780px`), powered by
- * Nimbus UI Waterline liquid glass navbar and synced automatically to skyTone.
+ * BottomNavBar — Mobile responsive navigation footer (`<= 780px`), lazily loaded
+ * only when the mobile media query matches so desktop viewports never initialize
+ * the mobile WebGL shader or observers.
  */
 const BottomNavBar = memo(function BottomNavBar({
   activeView,
@@ -14,6 +17,16 @@ const BottomNavBar = memo(function BottomNavBar({
   isLocationsOpen,
 }) {
   const skyTone = useAppStore((s) => s.skyTone);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia(MOBILE_NAV_QUERY).matches
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_NAV_QUERY);
+    const onChange = (e) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const activeTab = isLocationsOpen
     ? 'Saved'
@@ -37,9 +50,13 @@ const BottomNavBar = memo(function BottomNavBar({
     [onOpenDrawer, onCloseDrawer, setActiveView]
   );
 
+  if (!isMobile) return null;
+
   return (
     <div className="sg-mobile-footer-nav">
-      <SkyguardNavbar active={activeTab} tone={skyTone} onNavigate={handleNavigate} />
+      <Suspense fallback={null}>
+        <SkyguardNavbar active={activeTab} tone={skyTone} onNavigate={handleNavigate} />
+      </Suspense>
     </div>
   );
 });

@@ -5,11 +5,11 @@ function glyph(children) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="22"
-      height="22"
+      width="17"
+      height="17"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.85"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -54,26 +54,6 @@ const skyguardItems = [
   },
 ];
 
-const styles = `
-.sg-nimbus {container-type:inline-size; padding-bottom:env(safe-area-inset-bottom,0px)}
-.sg-nimbus .nimbus-nav {box-sizing:border-box;display:flex;width:100%;gap:2px;
-  font-family:var(--font-sans,Inter,system-ui,sans-serif);overflow:clip;overflow-clip-margin:3px;
-  box-shadow:0 12px 32px -12px #00193977,0 3px 8px #0c31551a}
-.sg-nimbus .nimbus-nav[data-tone=dark] {--n-tint:rgba(9,37,79,.67);--n-rim:#ffffff99;
-  --n-fg:#fff;--n-fg-soft:#e0edff}
-.sg-nimbus .nimbus-nav[data-tone=light] {--n-tint:#e3f2ffba;--n-fg:#032f59;--n-fg-soft:#213e61}
-.sg-nimbus .nimbus-nav .nimbus-item {box-sizing:border-box;flex:1 1 0;min-width:0;
-  height:62px;justify-content:center;flex-direction:column;gap:6px;padding:0;
-  touch-action:manipulation;font-size:clamp(12px,3.35cqw,14px);font-weight:550}
-.sg-nimbus .nimbus-nav .nimbus-item[aria-current=page]{font-weight:700}
-.sg-nimbus [data-tone=dark] .nimbus-item[aria-current=page]{text-shadow:0 1px 4px #002951}
-.sg-nimbus [data-tone=dark] .nimbus-item[aria-current=page] svg{color:#89efff;filter:drop-shadow(0 1px 3px #063c73)}
-.sg-nimbus [data-tone=dark] .nimbus-drop {background:radial-gradient(110% 90% at 35% 0%,#c8fbff75,transparent 63%),#50c4ff42}
-.sg-nimbus .nimbus-nav .nimbus-item:focus-visible{outline:2px solid var(--n-fg);outline-offset:1px}
-@container(max-width:340px){.sg-nimbus .nimbus-nav .nimbus-item{font-size:11.5px;height:56px}}
-@media(forced-colors:active){.sg-nimbus .nimbus-item[aria-current=page]{outline:2px solid Highlight}}
-`;
-
 const SkyguardNavbar = memo(function SkyguardNavbar({
   active = 'Forecast',
   tone = 'dark',
@@ -83,7 +63,6 @@ const SkyguardNavbar = memo(function SkyguardNavbar({
   const index = skyguardItems.findIndex((item) => item.label === active);
   return (
     <div className="sg-nimbus">
-      <style>{styles}</style>
       <LiquidGlassNavbar
         items={skyguardItems}
         active={active === undefined ? undefined : Math.max(0, index)}
