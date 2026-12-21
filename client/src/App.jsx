@@ -255,7 +255,7 @@ function App() {
           isRefreshing={refreshStatus === 'refreshing'}
         />
 
-        <div className="pt-16 relative z-10">
+        <div className="sg-pull-spacer relative z-10">
           <PullToRefreshIndicator
             pullDistance={pullDistance}
             status={refreshStatus}
@@ -265,7 +265,7 @@ function App() {
         </div>
 
         <main
-          className="flex-1 w-full pb-24 lg:pb-8 relative z-10"
+          className="sg-main-shell relative z-10"
           style={
             pullDistance > 0 || refreshStatus === 'dissolving'
               ? {
@@ -343,16 +343,7 @@ function App() {
           )}
         </main>
 
-        <footer
-          className="hidden lg:block border-t py-4 px-6 text-center text-xs tabular-nums relative z-10"
-          style={{
-            backgroundColor: 'var(--bg-header)',
-            backdropFilter: 'blur(10px) saturate(140%)',
-            WebkitBackdropFilter: 'blur(10px) saturate(140%)',
-            borderColor: 'var(--border-hairline)',
-            color: 'var(--text-secondary)',
-          }}
-        >
+        <footer className="sg-desktop-footer relative z-10">
           {APP_NAME} · {APP_TAGLINE}
           {weather?.meta?.cachedAt && (
             <span> · Synced {new Date(weather.meta.cachedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
@@ -373,14 +364,13 @@ function App() {
           onPauseChange={setBriefsPaused}
         />
 
-        <div className="lg:hidden">
-          <BottomNavBar
-            activeView={activeView}
-            setActiveView={setActiveView}
-            onOpenDrawer={handleOpenDrawer}
-            isLocationsOpen={isLocationsOpen}
-          />
-        </div>
+        <BottomNavBar
+          activeView={activeView}
+          setActiveView={setActiveView}
+          onOpenDrawer={handleOpenDrawer}
+          onCloseDrawer={handleCloseDrawer}
+          isLocationsOpen={isLocationsOpen}
+        />
       </div>
     </MotionConfig>
   );

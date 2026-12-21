@@ -5,6 +5,7 @@ import {
   LuCrosshair,
   LuLayoutGrid,
   LuMap,
+  LuMapPin,
   LuRefreshCw,
   LuSearch,
   LuSettings,
@@ -12,11 +13,11 @@ import {
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
-import LiquidGlass from '../ui/LiquidGlass';
 
 /**
- * TopNav — Fixed Forecast Desk navigation bar with Ctrl+K place search,
- * view switcher, unit toggle, GPS, refresh, and saved locations.
+ * TopNav — SkyGuard desktop/tablet fixed navigation bar (`>= 781px`), styled
+ * after the SkyGuard navigation spec with container-responsive layout, Ctrl+K
+ * combobox search, view switcher, unit toggle, GPS locate, refresh, and saved badge.
  */
 function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
   const activeView = useAppStore((s) => s.activeView);
@@ -28,17 +29,25 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
 
   const { query, setQuery, results, loading, clear } = useLocationSearch();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(-1);
+  const [isMac] = useState(() =>
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+  );
   const inputRef = useRef(null);
   const searchBoxRef = useRef(null);
 
   useEffect(() => {
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        const box = searchBoxRef.current;
+        if (!box || box.getClientRects().length === 0) return;
         e.preventDefault();
         inputRef.current?.focus();
+        inputRef.current?.select();
         setDropdownOpen(true);
       } else if (e.key === 'Escape') {
         setDropdownOpen(false);
+        setHighlightedIdx(-1);
         inputRef.current?.blur();
       }
     };
@@ -50,6 +59,7 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
     const handleOutside = (e) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
         setDropdownOpen(false);
+        setHighlightedIdx(-1);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -57,220 +67,201 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
   }, []);
 
   const handleSelect = (place) => {
+    if (!place) return;
     setLocation(place);
     clear();
     setDropdownOpen(false);
+    setHighlightedIdx(-1);
+    inputRef.current?.blur();
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!results.length) return;
+      e.preventDefault();
+      setDropdownOpen(true);
+      setHighlightedIdx((prev) => {
+        if (prev === -1 && e.key === 'ArrowUp') return results.length - 1;
+        return (prev + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
+      });
+    } else if (e.key === 'Enter' && dropdownOpen && results.length > 0) {
+      e.preventDefault();
+      handleSelect(results[highlightedIdx >= 0 ? highlightedIdx : 0]);
+    }
   };
 
   return (
-    <LiquidGlass
-      radius={0}
-      bezel={20}
-      strength={44}
-      blur={0.8}
-      className="topnav-shell"
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 40, height: 64 }}
-    >
-      <header className="h-16" aria-label="Primary navigation">
-      <div className="max-w-[1440px] h-full mx-auto px-4 lg:px-6 flex items-center justify-between gap-3">
-        {/* Brand + Desktop View Tabs */}
-        <div className="flex items-center gap-5 shrink-0">
+    <div className="sg-desktop-header">
+      <header className="sg-header" aria-label="Primary navigation">
+        <button
+          type="button"
+          onClick={() => setActiveView('dashboard')}
+          className="sg-brand"
+          aria-label="SkyGuard home"
+        >
+          <span className="sg-logo">
+            <LuCloudSun size={24} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <span className="sg-brand-text">
+            <strong>SkyGuard</strong>
+            <small>Forecast Desk</small>
+          </span>
+        </button>
+
+        <nav className="sg-nav" aria-label="Primary navigation">
           <button
             type="button"
             onClick={() => setActiveView('dashboard')}
-            className="flex items-center gap-2.5 bg-transparent border-0 p-0 cursor-pointer text-left"
+            className="sg-tab"
+            aria-current={activeView === 'dashboard' ? 'page' : undefined}
           >
-            <span
-              className="w-8 h-8 rounded-lg flex items-center justify-center border"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--accent-border)',
-                color: 'var(--accent)',
-              }}
-            >
-              <LuCloudSun size={18} strokeWidth={1.6} aria-hidden="true" />
-            </span>
-            <span className="hidden sm:flex flex-col leading-none">
-              <span className="font-display text-sm font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                SkyGuard
-              </span>
-              <span className="text-[11px] mt-0.5" style={{ color: 'var(--text-tertiary)' }}>
-                Forecast Desk
-              </span>
-            </span>
+            <LuLayoutGrid size={18} strokeWidth={1.8} aria-hidden="true" />
+            <span>Forecast</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('explore')}
+            className="sg-tab"
+            aria-current={activeView === 'explore' ? 'page' : undefined}
+          >
+            <LuMap size={18} strokeWidth={1.8} aria-hidden="true" />
+            <span>Map</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('settings')}
+            className="sg-tab"
+            aria-current={activeView === 'settings' ? 'page' : undefined}
+          >
+            <LuSettings size={18} strokeWidth={1.8} aria-hidden="true" />
+            <span>Settings</span>
+          </button>
+        </nav>
 
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Views">
-            <button
-              type="button"
-              onClick={() => setActiveView('dashboard')}
-              className={`topnav-btn ${activeView === 'dashboard' ? 'is-active' : ''}`}
-              aria-current={activeView === 'dashboard' ? 'page' : undefined}
-            >
-              <LuLayoutGrid size={15} strokeWidth={1.6} aria-hidden="true" />
-              <span>Forecast</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('explore')}
-              className={`topnav-btn ${activeView === 'explore' ? 'is-active' : ''}`}
-              aria-current={activeView === 'explore' ? 'page' : undefined}
-            >
-              <LuMap size={15} strokeWidth={1.6} aria-hidden="true" />
-              <span>Map</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveView('settings')}
-              className={`topnav-btn ${activeView === 'settings' ? 'is-active' : ''}`}
-              aria-current={activeView === 'settings' ? 'page' : undefined}
-            >
-              <LuSettings size={15} strokeWidth={1.6} aria-hidden="true" />
-              <span>Settings</span>
-            </button>
-          </nav>
-        </div>
-
-        {/* Central Place Search */}
-        <div ref={searchBoxRef} className="relative flex-1 max-w-md">
-          <div
-            className="flex items-center gap-2 h-9 px-3 rounded-lg border transition-colors"
-            style={{
-              backgroundColor: 'var(--bg-surface-2)',
-              borderColor: dropdownOpen ? 'var(--accent-border)' : 'var(--border-hairline)',
+        <div ref={searchBoxRef} className="sg-search">
+          <form
+            role="search"
+            className="sg-search-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (results.length > 0) handleSelect(results[highlightedIdx >= 0 ? highlightedIdx : 0]);
             }}
           >
-            <LuSearch size={15} strokeWidth={1.6} style={{ color: 'var(--text-tertiary)' }} aria-hidden="true" />
+            <LuSearch size={18} strokeWidth={1.8} aria-hidden="true" />
             <input
               ref={inputRef}
               type="text"
+              role="combobox"
               value={query}
               onFocus={() => setDropdownOpen(true)}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setDropdownOpen(true);
+                setHighlightedIdx(-1);
               }}
+              onKeyDown={handleSearchKeyDown}
               placeholder="Search city or coordinates"
-              aria-label="Search city"
-              className="w-full bg-transparent border-0 outline-none text-sm placeholder:text-[var(--text-tertiary)]"
-              style={{ color: 'var(--text-primary)' }}
+              aria-label="Search city or coordinates"
+              aria-autocomplete="list"
+              aria-expanded={dropdownOpen && (results.length > 0 || loading)}
+              aria-controls="sg-search-results"
+              aria-activedescendant={highlightedIdx >= 0 ? `sg-option-${highlightedIdx}` : undefined}
+              aria-keyshortcuts="Control+k Meta+k"
+              autoComplete="off"
             />
             {query ? (
               <button
                 type="button"
-                onClick={clear}
+                className="sg-clear-btn"
+                onClick={() => {
+                  clear();
+                  inputRef.current?.focus();
+                }}
                 aria-label="Clear search"
-                className="p-0.5 rounded cursor-pointer bg-transparent border-0"
-                style={{ color: 'var(--text-tertiary)' }}
               >
-                <LuX size={14} />
+                <LuX size={16} />
               </button>
             ) : (
-              <kbd
-                className="hidden md:inline-block text-[11px] px-1.5 py-0.5 rounded border font-sans shrink-0"
-                style={{
-                  color: 'var(--text-tertiary)',
-                  borderColor: 'var(--border-hairline)',
-                  backgroundColor: 'var(--bg-surface)',
-                }}
-              >
-                Ctrl K
-              </kbd>
+              <kbd className="sg-kbd">{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
             )}
-          </div>
+          </form>
 
           {dropdownOpen && (results.length > 0 || loading) && (
-            <LiquidGlass
-              radius={16}
-              bezel={20}
-              strength={40}
-              blur={0.8}
-              className="mt-1.5 overflow-hidden"
-              style={{ position: 'absolute', left: 0, right: 0, zIndex: 50 }}
-            >
-              <div role="listbox" aria-label="City search results">
+            <div id="sg-search-results" className="sg-results" role="listbox" aria-label="Locations">
               {loading && results.length === 0 ? (
-                <div className="px-3.5 py-3 text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  Searching places…
-                </div>
+                <div className="sg-notice">Searching places…</div>
               ) : (
                 results.map((place, idx) => (
                   <button
                     key={`${place.latitude}-${place.longitude}-${idx}`}
+                    id={`sg-option-${idx}`}
                     type="button"
                     role="option"
+                    aria-selected={highlightedIdx === idx}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleSelect(place)}
-                    className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left bg-transparent border-0 border-b last:border-b-0 cursor-pointer hover:bg-[var(--pill-bg-hover)] transition-colors"
-                    style={{ borderColor: 'var(--separator-light)' }}
+                    className="sg-option"
                   >
-                    <span className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                      {place.name}
-                    </span>
-                    <span className="text-xs truncate shrink-0" style={{ color: 'var(--text-tertiary)' }}>
+                    <LuMapPin size={17} strokeWidth={1.8} aria-hidden="true" />
+                    <span className="truncate font-medium">{place.name}</span>
+                    <span className="sg-option-sub truncate">
                       {[place.admin1, place.country].filter(Boolean).join(', ')}
                     </span>
                   </button>
                 ))
               )}
-              </div>
-            </LiquidGlass>
+            </div>
           )}
         </div>
 
-        {/* Right Action Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="sg-actions" role="group" aria-label="Forecast tools">
           <button
             type="button"
             onClick={toggleUnits}
-            title="Switch °C / °F"
-            aria-label={`Switch temperature unit, currently ${units === 'metric' ? 'Celsius' : 'Fahrenheit'}`}
-            className="topnav-icon-btn text-xs font-semibold tabular-nums"
+            title={units === 'metric' ? 'Switch to Fahrenheit' : 'Switch to Celsius'}
+            aria-label={units === 'metric' ? 'Switch to Fahrenheit' : 'Switch to Celsius'}
+            className="sg-action-btn tabular-nums"
           >
             {units === 'metric' ? '°C' : '°F'}
           </button>
           <button
             type="button"
             onClick={onLocateGPS}
-            title="Use GPS location"
-            aria-label="Use my location"
-            className="topnav-icon-btn"
+            title="Use current location"
+            aria-label="Use current location"
+            className="sg-action-btn"
           >
-            <LuCrosshair size={16} strokeWidth={1.6} />
+            <LuCrosshair size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={onRefresh}
+            disabled={isRefreshing}
             title="Refresh forecast"
             aria-label="Refresh forecast"
-            className="topnav-icon-btn"
+            aria-busy={isRefreshing}
+            className="sg-action-btn"
           >
             <LuRefreshCw
-              size={16}
-              strokeWidth={1.6}
+              size={18}
+              strokeWidth={1.8}
               className={isRefreshing ? 'animate-spin' : ''}
+              aria-hidden="true"
             />
           </button>
           <button
             type="button"
             onClick={onOpenDrawer}
             title="Saved locations"
-            aria-label="Open saved locations"
-            className="topnav-icon-btn relative"
+            aria-label="Saved locations"
+            className="sg-action-btn relative"
           >
-            <LuBookmark size={16} strokeWidth={1.6} />
-            {savedCount > 0 && (
-              <span
-                className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-semibold flex items-center justify-center tabular-nums"
-                style={{ backgroundColor: 'var(--accent)', color: '#04121d' }}
-              >
-                {savedCount}
-              </span>
-            )}
+            <LuBookmark size={18} strokeWidth={1.8} aria-hidden="true" />
+            {savedCount > 0 && <span className="sg-badge">{savedCount}</span>}
           </button>
         </div>
-      </div>
       </header>
-    </LiquidGlass>
+    </div>
   );
 }
 
