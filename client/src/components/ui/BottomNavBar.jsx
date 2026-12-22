@@ -12,9 +12,6 @@ const MOBILE_NAV_QUERY = '(max-width: 780px)';
 const BottomNavBar = memo(function BottomNavBar({
   activeView,
   setActiveView,
-  onOpenDrawer,
-  onCloseDrawer,
-  isLocationsOpen,
 }) {
   const skyTone = useAppStore((s) => s.skyTone);
   const [isMobile, setIsMobile] = useState(() =>
@@ -28,7 +25,8 @@ const BottomNavBar = memo(function BottomNavBar({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const activeTab = isLocationsOpen ? 'Saved' : {
+  const activeTab = {
+    saved: 'Saved',
     intelligence: 'Intelligence',
     simulator: 'Intelligence',
     explore: 'Map',
@@ -37,17 +35,13 @@ const BottomNavBar = memo(function BottomNavBar({
 
   const handleNavigate = useCallback(
     (name) => {
-      if (name === 'Saved') {
-        onOpenDrawer?.();
-        return;
-      }
-      onCloseDrawer?.();
-      if (name === 'Intelligence') setActiveView('intelligence');
+      if (name === 'Saved') setActiveView('saved');
+      else if (name === 'Intelligence') setActiveView('intelligence');
       else if (name === 'Map') setActiveView('explore');
       else if (name === 'Settings') setActiveView('settings');
       else setActiveView('dashboard');
     },
-    [onOpenDrawer, onCloseDrawer, setActiveView]
+    [setActiveView]
   );
 
   if (!isMobile) return null;

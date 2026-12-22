@@ -27,9 +27,9 @@ export function useGeolocation() {
   useEffect(() => {
     // A manual search or saved place takes precedence over a pending GPS fix.
     const unsubscribe = useAppStore.subscribe((state, previous) => {
-      if (state.location !== previous.location) gpsRequest.current?.abort();
+      if (state.location !== previous.location || (previous.preferences.gps && !state.preferences.gps)) gpsRequest.current?.abort();
     });
-    handleLocateGPS();
+    if (useAppStore.getState().preferences.gps) handleLocateGPS();
     return () => {
       unsubscribe();
       gpsRequest.current?.abort();

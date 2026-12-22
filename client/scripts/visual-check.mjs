@@ -277,8 +277,10 @@ async function run() {
     await client.waitFor("document.body.innerText.includes('Hourly timeline')", 60000);
     await capture('forecast');
     await click('[aria-label="Saved locations"]');
-    await client.waitFor("document.querySelector('[role=dialog]')");
-    await client.eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+    await client.waitFor("document.querySelector('main h1')?.innerText.includes('Saved locations')");
+    if (await client.eval("!!document.querySelector('[role=combobox], [role=dialog]')")) throw new Error('Saved should be a standalone page');
+    await click('[aria-label="Save current location"]');
+    await capture('saved');
     await click('.sg-nav button:nth-child(3)');
     await client.waitFor("document.querySelector('[aria-label=\"Weather overlay layer\"]')");
     await capture('map');
@@ -309,9 +311,14 @@ async function run() {
       saved: document.querySelector('main').innerText.includes('Saved locations'),
       animation: getComputedStyle(document.querySelector('main')).animationName
     })`);
-    if (!settings.searchVisible || settings.groups !== 4 || settings.saved || settings.animation !== 'none') {
+    if (settings.searchVisible || settings.groups !== 4 || settings.saved || settings.animation !== 'none') {
       throw new Error(JSON.stringify(settings));
     }
+    await click('[data-tab="Saved"]');
+    await client.waitFor("document.querySelector('main h1')?.innerText.includes('Saved locations')");
+    await capture('saved-small');
+    await click('[aria-label^="Open forecast for"]');
+    await client.waitFor("document.querySelector('[role=combobox]') && document.body.innerText.includes('Hourly timeline')");
     if (client.exceptions.length) throw new Error(client.exceptions.join(' '));
     console.log(JSON.stringify({checks, summary, out:args.out, consoleErrors:client.consoleErrors.length}));
   } finally {

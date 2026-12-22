@@ -1,3 +1,4 @@
+import Preferences from './Preferences';
 import { LuCloudRain, LuGauge, LuRotateCcw, LuThermometer, LuWind } from 'react-icons/lu';
 import { DEFAULTS } from '../../config';
 import useAppStore from '../../stores/appStore';
@@ -45,7 +46,7 @@ function UnitRow({ icon: Icon, label, value, onChange, options }) {
   );
 }
 
-export default function SettingsView() {
+export default function SettingsView({ hazards }) {
   const units = useAppStore((s) => s.units);
   const setUnits = useAppStore((s) => s.setUnits);
   const windUnit = useAppStore((s) => s.windUnit);
@@ -89,6 +90,7 @@ export default function SettingsView() {
           </div>
         </section>
       </LiquidGlass>
+      <Preferences hazards={hazards} />
     </div>
   );
 }

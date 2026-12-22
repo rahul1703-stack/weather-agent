@@ -1,3 +1,4 @@
+import useAppStore from '../stores/appStore';
 import { useSyncExternalStore } from 'react';
 
 export const lightweightQuery = '(max-width: 780px), (pointer: coarse)';
@@ -11,5 +12,7 @@ function subscribe(listener) {
 }
 
 export function useLightweightEffects() {
-  return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const mobile = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const minimal = useAppStore(s => s.preferences.battery || s.preferences.glass === 'minimal');
+  return mobile || minimal;
 }

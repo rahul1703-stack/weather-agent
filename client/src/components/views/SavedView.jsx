@@ -1,26 +1,20 @@
-import { useEffect } from 'react';
 import {
   LuBookmark,
   LuBookmarkPlus,
   LuCheck,
   LuMap,
   LuMapPin,
-  LuSearch,
-  LuSlidersHorizontal,
   LuSparkles,
   LuTrash2,
-  LuX,
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
-import { useLocationSearch } from '../../hooks/useLocationSearch';
 import { useSavedLocationHazards } from '../../hooks/useSavedLocationHazards';
 import { REGIONAL_PROFILES_META, locationCoordKey } from '../../utils/mapIntelligence';
 
-/**
- * LocationsDrawer — Slide-over saved cities manager with live geocoding search
- * and per-station Phase 8 hazard risk monitoring.
- */
-export default function LocationsDrawer({ isOpen, onClose }) {
+import { pctText } from '../../utils/formatters';
+import LiquidGlass from '../ui/LiquidGlass';
+
+export default function SavedView() {
   const location = useAppStore((s) => s.location);
   const setLocation = useAppStore((s) => s.setLocation);
   const savedLocations = useAppStore((s) => s.savedLocations);
@@ -29,10 +23,8 @@ export default function LocationsDrawer({ isOpen, onClose }) {
   const removeSavedLocation = useAppStore((s) => s.removeSavedLocation);
   const setActiveView = useAppStore((s) => s.setActiveView);
 
-  const { query, setQuery, results, clear } = useLocationSearch();
   const { savedSnapshots } = useSavedLocationHazards(savedLocations, {
     activeLocation: location,
-    enabled: isOpen,
   });
 
   const snapshotByKey = new Map(savedSnapshots.map((snap) => [snap.key, snap]));
@@ -57,17 +49,6 @@ export default function LocationsDrawer({ isOpen, onClose }) {
     );
   };
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   const isCurrentSaved = savedLocations.some(
     (item) =>
       Math.abs(item.latitude - location?.latitude) < 0.01 &&
@@ -80,49 +61,14 @@ export default function LocationsDrawer({ isOpen, onClose }) {
     }
   };
 
-  const handleAddFromSearch = (place) => {
-    addSavedLocation(place);
-    setLocation(place);
-    clear();
-    onClose();
-  };
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Saved locations"
-      className="fixed inset-0 z-50 flex justify-end"
-    >
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      <div className="readable-overlay relative z-10 w-full max-w-sm h-full overflow-hidden rounded-3xl">
-        <aside className="saved-panel w-full h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden">
-        <div
-          className="px-5 py-4 flex items-center justify-between border-b"
-          style={{ borderColor: 'var(--border-hairline)' }}
-        >
-          <div className="flex items-center gap-2">
-            <LuBookmark size={17} strokeWidth={1.6} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <h2 className="font-display text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Saved locations
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close drawer"
-            className="topnav-icon-btn"
-          >
-            <LuX size={16} />
-          </button>
-        </div>
-
-        <div className="p-5 flex-1 overflow-y-auto flex flex-col gap-5">
+    <div className="max-w-3xl mx-auto px-4 pt-5 pb-12 flex flex-col gap-5" style={{ color: 'var(--text-primary)' }}>
+      <div>
+        <h1 className="font-display text-2xl font-semibold flex items-center gap-2"><LuBookmark size={21} /> Saved locations</h1>
+        <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>Find a city in Forecast, then save it here.</p>
+      </div>
+      <LiquidGlass radius={24}>
+        <section className="flex flex-col gap-5 p-4 sm:p-5">
           {/* Active location card */}
           <div className="desk-subpanel p-3.5 flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -138,7 +84,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
             </div>
             <button
               type="button"
-              onClick={handleSaveCurrent}
+              aria-label="Save current location" onClick={handleSaveCurrent}
               disabled={isCurrentSaved}
               className="topnav-btn shrink-0 text-xs"
               style={{
@@ -152,62 +98,10 @@ export default function LocationsDrawer({ isOpen, onClose }) {
             </button>
           </div>
 
-          {/* Search to add city */}
-          <div className="flex flex-col gap-2">
-            <label className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              Add another city
-            </label>
-            <div
-              className="flex items-center gap-2 h-9 px-3 rounded-lg border"
-              style={{
-                backgroundColor: 'var(--bg-surface-2)',
-                borderColor: 'var(--border-hairline)',
-              }}
-            >
-              <LuSearch size={14} style={{ color: 'var(--text-tertiary)' }} aria-hidden="true" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search city name…"
-                className="w-full bg-transparent border-0 outline-none text-sm"
-                style={{ color: 'var(--text-primary)' }}
-              />
-            </div>
-
-            {results.length > 0 && (
-              <div
-                className="rounded-lg border overflow-hidden"
-                style={{
-                  backgroundColor: 'var(--bg-surface-2)',
-                  borderColor: 'var(--border-hairline)',
-                }}
-              >
-                {results.slice(0, 5).map((place, i) => (
-                  <button
-                    key={`${place.latitude}-${place.longitude}-${i}`}
-                    type="button"
-                    onClick={() => handleAddFromSearch(place)}
-                    className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left bg-transparent border-0 border-b last:border-b-0 cursor-pointer hover:bg-[var(--pill-bg-hover)]"
-                    style={{ borderColor: 'var(--separator-light)' }}
-                  >
-                    <span className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                      {place.name}
-                    </span>
-                    <span className="text-[11px] truncate shrink-0" style={{ color: 'var(--text-tertiary)' }}>
-                      {[place.admin1, place.country].filter(Boolean).join(', ')}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Saved list with Phase 8 hazard telemetry */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Monitored stations ({savedLocations.length})
+                Saved cities ({savedLocations.length})
               </span>
               {pilotCountPresent < REGIONAL_PROFILES_META.length && (
                 <button
@@ -230,7 +124,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
                   color: 'var(--text-tertiary)',
                 }}
               >
-                No saved locations yet. Save the active city, search above, or pin the 4 climate pilots to monitor multi-city risk.
+                Save your active forecast or pin the four pilot cities to compare risks.
               </div>
             ) : (
               <div className="flex flex-col gap-2">
@@ -251,11 +145,12 @@ export default function LocationsDrawer({ isOpen, onClose }) {
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
+                          aria-label={`Open forecast for ${item.name}`}
                           onClick={() => {
                             setLocation(item);
-                            onClose();
+                            setActiveView('dashboard');
                           }}
-                          className="flex items-center gap-2.5 min-w-0 flex-1 text-left bg-transparent border-0 cursor-pointer p-0"
+                          className="flex items-center min-h-11 gap-2.5 min-w-0 flex-1 text-left bg-transparent border-0 cursor-pointer p-0"
                         >
                           <LuMapPin
                             size={15}
@@ -297,6 +192,10 @@ export default function LocationsDrawer({ isOpen, onClose }) {
                                 ? `${snap.overallScore}/100 · ${snap.tierLabel}`
                                 : snap.tierLabel}
                           </span>
+                          {snap.fetched && <button type="button" className="underline min-h-9 text-xs"
+                            onClick={() => { setLocation(item); setActiveView('intelligence'); }}>
+                            View intelligence - {snap.dominantHazard} {snap.assessedAt && new Date(snap.assessedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </button>}
                           {snap.mlAvailable && snap.rain6hProb != null && (
                             <span
                               className="px-2 py-0.5 rounded-full border"
@@ -305,7 +204,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
                                 color: 'var(--text-secondary)',
                               }}
                             >
-                              6h ML {Math.round(snap.rain6hProb * 100)}%
+                              6h ML {pctText(snap.rain6hProb)}
                             </span>
                           )}
                           <span
@@ -325,42 +224,12 @@ export default function LocationsDrawer({ isOpen, onClose }) {
               </div>
             )}
           </div>
-        </div>
-
-        <div
-          className="px-5 py-3.5 border-t flex items-center justify-between gap-2"
-          style={{ borderColor: 'var(--border-hairline)' }}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setActiveView('explore');
-              onClose();
-            }}
-            className="topnav-btn text-xs"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              borderColor: 'var(--accent-border)',
-              color: 'var(--accent)',
-            }}
-          >
-            <LuMap size={14} />
-            <span>Compare on map</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveView('settings');
-              onClose();
-            }}
-            className="topnav-btn text-xs"
-          >
-            <LuSlidersHorizontal size={14} />
-            <span>Units</span>
-          </button>
-        </div>
-        </aside>
-      </div>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className="topnav-btn text-sm" onClick={() => setActiveView('dashboard')}>Find a city</button>
+            <button type="button" className="topnav-btn text-sm" onClick={() => setActiveView('explore')}><LuMap size={15} /> Compare on map</button>
+          </div>
+        </section>
+      </LiquidGlass>
     </div>
   );
 }

@@ -20,7 +20,7 @@ import useAppStore from './stores/appStore';
 import HorizonBackdrop from './components/layout/HorizonBackdrop';
 import LiquidGlass from './components/ui/LiquidGlass';
 import TopNav from './components/layout/TopNav';
-const LocationsDrawer = lazy(() => import('./components/layout/LocationsDrawer'));
+const SavedView = lazy(() => import('./components/views/SavedView'));
 const DisasterAssistant = lazy(() => import('./components/assistant/DisasterAssistant'));
 import ForecastDesk from './components/views/ForecastDesk';
 import ErrorBoundary from './components/common/ErrorBoundary';
@@ -39,8 +39,6 @@ function App() {
   const setSkyTone = useAppStore((s) => s.setSkyTone);
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
-  const isLocationsOpen = useAppStore((s) => s.isLocationsOpen);
-  const setLocationsOpen = useAppStore((s) => s.setLocationsOpen);
   const isAssistantOpen = useAppStore((s) => s.isAssistantOpen);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
   const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
@@ -102,13 +100,11 @@ function App() {
     setRefreshGeneration((g) => g + 1);
   }, [setSelectedHourOffset, setSkyTimeMinutes, refetchWeather, refetchHazards, queryClient]);
 
-  const handleOpenDrawer = useCallback(() => setLocationsOpen(true), [setLocationsOpen]);
-  const handleCloseDrawer = useCallback(() => setLocationsOpen(false), [setLocationsOpen]);
   const handleOpenExplore = useCallback(() => setActiveView('explore'), [setActiveView]);
 
   const { pullDistance, status: refreshStatus, progress: refreshProgress, triggerRefresh } = usePullToRefresh(
     handleRefreshCurrent,
-    { disabled: isLocationsOpen || isLoading }
+    { disabled: activeView === 'saved' || isLoading }
   );
 
   const weatherInfo = useMemo(() => {
@@ -147,22 +143,26 @@ function App() {
     });
   }, [weather, selectedHourOffset, units]);
 
-  const skyTone = useMemo(
+  const preferences = useAppStore(s => s.preferences);
+  const autoTone = useMemo(
     () => resolveBackdropTone(skyCondition, skyState),
     [skyCondition, skyState]
   );
 
+  const skyTone = preferences.theme === 'auto' ? autoTone : preferences.theme;
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-sky-tone', skyTone);
     root.style.colorScheme = skyTone;
+    root.dataset.glass = preferences.battery ? 'minimal' : preferences.glass;
+    root.dataset.reduceUi = String(preferences.reduced || preferences.battery);
     root.setAttribute('data-sky-phase', skyState.phase);
     root.style.setProperty('--sky-dawn', skyState.dawn.toFixed(3));
     root.style.setProperty('--sky-dusk', skyState.dusk.toFixed(3));
     root.style.setProperty('--sky-night', skyState.night.toFixed(3));
     root.style.setProperty('--sky-sun-progress', skyState.sun.progress.toFixed(3));
     setSkyTone(skyTone);
-  }, [skyTone, skyState, setSkyTone]);
+  }, [skyTone, skyState, setSkyTone, preferences]);
 
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -192,7 +192,10 @@ function App() {
   const handleBriefAction = useCallback(
     (brief) => {
       if (!brief) return;
-      if (brief.actionType === 'scrub-hour') {
+      if (brief.actionType === 'saved-risk') {
+        useAppStore.getState().setLocation(brief.actionPayload);
+        setActiveView('intelligence');
+      } else if (brief.actionType === 'scrub-hour') {
         setActiveView('dashboard');
         setSelectedHourOffset(brief.actionPayload ?? 1);
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -206,7 +209,7 @@ function App() {
   );
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={preferences.reduced || preferences.battery ? 'always' : 'user'}>
       <div className="min-h-screen flex flex-col relative overflow-x-hidden">
         <HorizonBackdrop
           isDay={skyTimeMinutes != null ? skyState.sun.up : weatherInfo.isDay}
@@ -226,7 +229,6 @@ function App() {
         <TopNav
           onRefresh={triggerRefresh}
           onLocateGPS={handleLocateGPS}
-          onOpenDrawer={handleOpenDrawer}
           isRefreshing={refreshStatus === 'refreshing'}
         />
 
@@ -302,10 +304,14 @@ function App() {
                 />
               </Suspense>
             </ErrorBoundary>
+          ) : activeView === 'saved' ? (
+            <Suspense fallback={<div className="p-5">Loading saved locations...</div>}>
+              <SavedView />
+            </Suspense>
           ) : activeView === 'settings' ? (
             <ErrorBoundary name="Settings">
               <Suspense fallback={<DashboardSkeleton />}>
-                <SettingsView />
+                <SettingsView hazards={hazardData} />
               </Suspense>
             </ErrorBoundary>
           ) : activeView === 'explore' ? (
@@ -338,12 +344,6 @@ function App() {
           )}
         </footer>
 
-        {isLocationsOpen && (
-          <Suspense fallback={null}>
-            <LocationsDrawer isOpen={isLocationsOpen} onClose={handleCloseDrawer} />
-          </Suspense>
-        )}
-
         {isAssistantOpen && (
           <Suspense fallback={null}>
             <DisasterAssistant weather={weather} hazardData={hazardData} />
@@ -351,7 +351,7 @@ function App() {
         )}
 
         <WeatherChangeBriefStack
-          briefs={briefs}
+          briefs={activeView === 'settings' ? [] : briefs}
           onDismiss={dismissBrief}
           onDismissTop={dismissTopBrief}
           onAction={handleBriefAction}
@@ -361,9 +361,6 @@ function App() {
         <BottomNavBar
           activeView={activeView}
           setActiveView={setActiveView}
-          onOpenDrawer={handleOpenDrawer}
-          onCloseDrawer={handleCloseDrawer}
-          isLocationsOpen={isLocationsOpen}
         />
       </div>
     </MotionConfig>

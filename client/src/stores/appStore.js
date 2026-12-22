@@ -24,9 +24,43 @@ const saveToStorage = (key, value) => {
   }
 };
 
+export const preferenceDefaults = {
+  theme: 'auto', glass: 'balanced', reduced: false, battery: false,
+  alerts: true, severe: true, minimum: '2', savedAlerts: false,
+  gps: true, home: null, history: false,
+};
+const preferences = { ...preferenceDefaults, ...loadFromStorage('preferences', {}) };
 const useAppStore = create((set, get) => ({
   // Current location
-  location: loadFromStorage('location', DEFAULTS.location),
+  preferences,
+  setPreferences: (updates) => {
+    const next = { ...get().preferences, ...updates };
+    set({ preferences: next });
+    saveToStorage('preferences', next);
+    if (updates.history === false) get().clearSearches();
+  },
+  recent: preferences.history ? loadFromStorage('recent', []) : [],
+  rememberSearch: (place) => {
+    if (!get().preferences.history) return;
+    const recent = [place, ...get().recent.filter(p => p.latitude !== place.latitude || p.longitude !== place.longitude)].slice(0, 5);
+    set({ recent });
+    saveToStorage('recent', recent);
+  },
+  clearSearches: () => {
+    set({ recent: [] });
+    saveToStorage('recent', []);
+  },
+  resetPreferences: () => {
+    const state = get();
+    state.setPreferences(preferenceDefaults);
+    state.setUnits(DEFAULTS.units);
+    state.setWindUnit('kmh');
+    state.setPressureUnit('hPa');
+    state.setPrecipUnit('mm');
+    state.setAssistantLanguage('en');
+    state.setAssistantProfile('general');
+  },
+  location: preferences.home || loadFromStorage('location', DEFAULTS.location),
   setLocation: (location) => {
     set({ location, selectedHourOffset: null, skyTimeMinutes: null });
     saveToStorage('location', location);
@@ -102,7 +136,9 @@ const useAppStore = create((set, get) => ({
 
   // Forecast remains the landing view.
   activeView: 'dashboard',
-  setActiveView: (view) => set({ activeView: ['intelligence', 'explore', 'simulator', 'settings'].includes(view) ? view : 'dashboard' }),
+  focusEvaluation: false,
+  openEvaluation: () => set({ activeView: 'intelligence', focusEvaluation: true }),
+  setActiveView: (view) => set({ focusEvaluation: false, activeView: ['intelligence', 'explore', 'simulator', 'settings', 'saved'].includes(view) ? view : 'dashboard' }),
 
   // Shared hourly timeline selection (0..23 offset from current hour, null = live)
   selectedHourOffset: null,
@@ -111,10 +147,6 @@ const useAppStore = create((set, get) => ({
   // Shared interactive sky time-of-day in minutes (0..1439, null = synced live clock)
   skyTimeMinutes: null,
   setSkyTimeMinutes: (skyTimeMinutes) => set({ skyTimeMinutes }),
-
-  // Saved Locations Drawer UI state
-  isLocationsOpen: false,
-  setLocationsOpen: (open) => set({ isLocationsOpen: open }),
 
   // Phase 9 Generative AI Assistant UI state
   isAssistantOpen: false,

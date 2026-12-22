@@ -15,22 +15,7 @@ import useAppStore from '../../stores/appStore';
 import { fetchAssistantStatus, sendAssistantMessage } from '../../lib/api';
 import LiquidGlass from '../ui/LiquidGlass';
 
-const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'hi', label: 'हिन्दी (Hindi)' },
-  { code: 'ml', label: 'മലയാളം (Malayalam)' },
-  { code: 'ta', label: 'தமிழ் (Tamil)' },
-  { code: 'bn', label: 'বাংলা (Bengali)' },
-  { code: 'es', label: 'Español (Spanish)' },
-];
-
-const PROFILES = [
-  { id: 'general', label: 'General resident' },
-  { id: 'commuter', label: 'Daily commuter' },
-  { id: 'outdoor', label: 'Outdoor worker' },
-  { id: 'heat_sensitive', label: 'Elderly / heat-sensitive' },
-  { id: 'coastal_resident', label: 'Coastal / low-lying' },
-];
+import { LANGUAGES, PROFILES } from '../../utils/assistantOptions';
 
 const LIVE_PROMPTS = [
   'Why is the current risk level what it is?',

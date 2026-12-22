@@ -1101,10 +1101,6 @@ html[data-sky-tone="dark"] .mobile-glass {
 }
 
 @media (max-width: 780px) {
-  .saved-panel {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  }
-
   .brief-stack {
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     right: 16px;
@@ -1411,17 +1407,11 @@ html[data-sky-tone="dark"] .sky-layer.is-night {
 
 @media (prefers-reduced-motion: no-preference) {
   .sg-main-shell { animation: page-enter 190ms ease-out; }
-  .saved-panel { animation: drawer-enter 200ms ease-out; }
 }
 @keyframes page-enter {
   from { opacity: .45; transform: translateY(7px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes drawer-enter {
-  from { opacity: .5; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
 .unit-row {
   display: grid;
   align-items: center;
@@ -1459,3 +1449,45 @@ html[data-sky-tone="dark"] .sky-layer.is-night {
   .unit-icon { width: 28px; height: 28px; border-radius: 9px; }
   .unit-row .segmented-item { height: 44px; font-size: 12px; }
 }
+
+.sg-top-header:not([data-view="dashboard"]) .sg-actions { margin-left: auto; }
+@media (max-width: 780px) {
+  .sg-top-header:not([data-view="dashboard"]) { display: none; }
+  .sg-top-header:not([data-view="dashboard"]) + .sg-pull-spacer { padding-top: env(safe-area-inset-top, 0px); }
+}
+html[data-reduce-ui="true"] .sg-main-shell,
+html[data-reduce-ui="true"] .nv-ico { animation: none; }
+html[data-glass="minimal"] .mobile-glass {
+  background: color-mix(in srgb, var(--sg-menu) 94%, transparent);
+  box-shadow: inset 0 0 0 1px var(--sg-outline);
+}
+.preferences { color: var(--text-primary); font-size: 14px; }
+.preference, .preferences > button, .preferences > details {
+  border-top: 1px solid var(--separator-light);
+}
+.preference {
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:52px; padding:8px 0; gap:10px;
+}
+.preference span { max-width:56%; text-align:right; color:var(--text-secondary); overflow-wrap:anywhere; }
+.preference select {
+  background:var(--sg-menu); border:1px solid var(--sg-outline);
+  border-radius:12px; max-width:54%; min-height:44px; padding:0 8px; color:var(--sg-fg);
+}
+.preference input {
+  appearance:none; width:44px; height:26px; border-radius:20px; background:var(--sg-outline);
+  flex:none; padding:3px; cursor:pointer;
+}
+.preference input::before {
+  content:''; display:block; background:white; width:20px; height:20px;
+  border-radius:50%; box-shadow:0 1px 4px #0004;
+}
+.preference input:checked { background:#0076ae; }
+.preference input:checked::before { transform:translateX(18px); }
+.preferences button, .preferences summary {
+  display:block; width:100%; text-align:left; color:var(--sg-accent);
+  font-weight:600; cursor:pointer; padding:13px 0; overflow-wrap:anywhere;
+}
+.preferences summary { display:list-item; }
+.preferences :disabled { opacity:.55; cursor:default; }
+.preferences p { font-size:13px; line-height:1.55; color:var(--text-secondary); padding:6px 0; }

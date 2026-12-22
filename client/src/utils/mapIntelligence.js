@@ -232,7 +232,7 @@ export function locationCoordKey(loc) {
 
 /**
  * Normalize an active or saved location and its `/api/hazards` query result into
- * a deterministic comparison snapshot for MapView and LocationsDrawer.
+ * a deterministic comparison snapshot for MapView and SavedView.
  */
 export function buildLocationSnapshot(location, hazardData, state = {}) {
   const tier = resolveEstimatedTier(hazardData);
@@ -259,6 +259,7 @@ export function buildLocationSnapshot(location, hazardData, state = {}) {
     tierColor: tier.color,
     fillOpacity: tier.fillOpacity,
     radiusMeters: tier.radiusMeters,
+    assessedAt: hazardData?.meta?.cachedAt,
     tierRank: tier.rank,
     dominantHazard: dominant.name,
     dominantScore: dominant.score,

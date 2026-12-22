@@ -1,3 +1,6 @@
+import useAppStore from '../stores/appStore';
+import { useSavedLocationHazards } from './useSavedLocationHazards';
+import { resolveEstimatedTier } from '../utils/mapIntelligence';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { evaluateWeatherChangeBriefs } from '../utils/weatherChangeRules';
 
@@ -31,6 +34,12 @@ export function useWeatherChangeBriefs({
   const dismissedIdsRef = useRef(new Set());
 
   const locationKey = getLocationKey(location);
+  const prefs = useAppStore(s => s.preferences);
+  const saved = useAppStore(s => s.savedLocations);
+  const currentRank = resolveEstimatedTier(hazardData).rank;
+  const monitor = prefs.alerts && prefs.severe && prefs.savedAlerts;
+  const { savedSnapshots } = useSavedLocationHazards(monitor ? saved : [], { activeLocation: location });
+  const lastRanks = useRef(new Map());
 
   // Clear visible briefs cleanly when switching cities so stale briefs don't carry over
   useEffect(() => {
@@ -51,6 +60,7 @@ export function useWeatherChangeBriefs({
       weatherStamp,
       Math.round(weather.current.temperature_2m ?? 0),
       tierName,
+      currentRank,
       hazardTotal,
       warningsCount,
       isHazardsError ? 'err' : 'ok',
@@ -77,6 +87,18 @@ export function useWeatherChangeBriefs({
       isManualRefresh: manualTriggered,
     });
 
+    const last = prevSnapshotRef.current;
+    const previousRank = last?.locationKey === locationKey ? resolveEstimatedTier(last.hazardData).rank : 0;
+    if (currentRank >= Number(prefs.minimum) && currentRank > previousRank &&
+        !detected.some(b => b.kind === 'alert-change')) {
+      detected.unshift({
+        id: 'risk-' + locationKey + '-' + currentRank + '-' + weatherStamp,
+        kind: 'alert-change', category: 'Estimated risk',
+        tone: currentRank === 4 ? 'critical' : 'warning',
+        headline: location.name + ' - ' + resolveEstimatedTier(hazardData).label,
+        actionLabel: 'View intelligence', actionType: 'focus-section',
+      });
+    }
     prevSnapshotRef.current = nextSnapshot;
 
     if (detected.length === 0) return;
@@ -92,6 +114,9 @@ export function useWeatherChangeBriefs({
     });
   }, [
     locationKey,
+    currentRank,
+    location?.name,
+    prefs.minimum,
     weather,
     hazardData,
     isWeatherLoading,
@@ -100,18 +125,45 @@ export function useWeatherChangeBriefs({
     refreshGeneration,
   ]);
 
+  useEffect(() => {
+    const next = new Map();
+    const additions = [];
+    for (const item of savedSnapshots) {
+      if (item.isActive || !item.fetched) continue;
+      const previous = lastRanks.current.get(item.key) || 0;
+      next.set(item.key, item.tierRank);
+      if (item.tierRank < Number(prefs.minimum) || previous >= item.tierRank) continue;
+      additions.push({
+        id: 'saved-' + item.key + '-' + item.tierRank,
+        kind: 'saved-risk', category: 'Saved location', rank: item.tierRank,
+        headline: item.name + ' - ' + item.tierLabel, detail: item.dominantHazard,
+        tone: item.tierRank === 4 ? 'critical' : 'warning',
+        actionType: 'saved-risk', actionPayload: item.location, actionLabel: 'View intelligence',
+      });
+    }
+    lastRanks.current = next;
+    if (additions.length) setBriefs(current => [...additions, ...current.filter(b =>
+      !additions.some(a => a.id === b.id))].slice(0, 3));
+  }, [savedSnapshots, prefs.minimum]);
+
+  const visible = briefs.filter(b => {
+    if (!prefs.alerts) return false;
+    if (b.kind === 'saved-risk') return monitor && savedSnapshots.some(item =>
+      !item.isActive && item.location === b.actionPayload && item.tierRank === b.rank && b.rank >= Number(prefs.minimum));
+    if (b.kind !== 'alert-change') return true;
+    return prefs.severe && (hazardData?.officialWarnings?.length > 0 ||
+      currentRank >= Number(prefs.minimum));
+  });
+
   const dismissBrief = useCallback((id) => {
     dismissedIdsRef.current.add(id);
     setBriefs((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
+  const topId = visible[0]?.id;
   const dismissTopBrief = useCallback(() => {
-    setBriefs((prev) => {
-      if (prev.length === 0) return prev;
-      dismissedIdsRef.current.add(prev[0].id);
-      return prev.slice(1);
-    });
-  }, []);
+    if (topId) dismissBrief(topId);
+  }, [topId, dismissBrief]);
 
   // Gentle auto-dismiss for non-critical briefs when pointer/focus is not inspecting the stack
   useEffect(() => {
@@ -127,7 +179,7 @@ export function useWeatherChangeBriefs({
   }, [briefs, isPaused, dismissBrief]);
 
   return {
-    briefs,
+    briefs: visible,
     dismissBrief,
     dismissTopBrief,
     setPaused: setIsPaused,

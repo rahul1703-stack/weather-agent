@@ -137,9 +137,19 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
     window.scrollTo({ top: 0 });
   }, [simulator]);
 
+  const focusEvaluation = useAppStore(s => s.focusEvaluation);
   const needsRecovery = !simulator && (!hazardData?.hybrid || hazardData.hybrid.available === false);
   const { data: intelData, refetch: refetchIntel } = useIntelligence(needsRecovery, needsRecovery);
   const { data: modelMeta, isLoading: isModelMetaLoading } = useModelMetadata(!simulator);
+
+  useLayoutEffect(() => {
+    if (!focusEvaluation || isModelMetaLoading) return;
+    const id = requestAnimationFrame(() => {
+      document.getElementById('evaluation')?.scrollIntoView({ block: 'start' });
+      useAppStore.setState({ focusEvaluation: false });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [focusEvaluation, isModelMetaLoading]);
 
   const activeHybrid = needsRecovery && intelData?.hybrid?.available
     ? intelData.hybrid
@@ -216,7 +226,7 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
             )}
           </ErrorBoundary>
           <ErrorBoundary name="Model evaluation metrics">
-            <ModelPerformanceCard metadata={modelMeta} isLoading={isModelMetaLoading} />
+            <div id="evaluation" className="scroll-mt-24"><ModelPerformanceCard metadata={modelMeta} isLoading={isModelMetaLoading} /></div>
           </ErrorBoundary>
         </>
       )}

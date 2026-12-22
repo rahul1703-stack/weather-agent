@@ -17,7 +17,7 @@ import {
 import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
 
-function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
+function TopNav({ onRefresh, onLocateGPS, isRefreshing = false }) {
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
   const units = useAppStore((s) => s.units);
@@ -26,7 +26,9 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
   const savedCount = useAppStore((s) => s.savedLocations.length);
   const openAssistant = useAppStore((s) => s.openAssistant);
 
-  const { query, setQuery, results, loading, error, clear } = useLocationSearch();
+  const recent = useAppStore(s => s.recent);
+  const { query, setQuery, results: matches, loading, error, clear } = useLocationSearch();
+  const results = query ? matches : recent;
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState(-1);
   const [isMac] = useState(() =>
@@ -67,12 +69,15 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
 
   useEffect(() => {
     setDropdownOpen(false);
+    setQuery('');
+    setHighlightedIdx(-1);
     inputRef.current?.blur();
-  }, [activeView]);
+  }, [activeView, setQuery]);
 
   const handleSelect = (place) => {
     if (!place) return;
     setLocation(place);
+    useAppStore.getState().rememberSearch(place);
     if (activeView === 'settings' || activeView === 'simulator') setActiveView('dashboard');
     window.scrollTo({ top: 0, behavior: 'instant' });
     clear();
@@ -97,7 +102,7 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
   };
 
   return (
-    <div className="sg-top-header" data-search-open={dropdownOpen}>
+    <div className="sg-top-header" data-view={activeView} data-search-open={dropdownOpen}>
       <header className="sg-header" aria-label="Primary navigation">
         <button
           type="button"
@@ -162,6 +167,7 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
           </button>
         </nav>
 
+        {activeView === 'dashboard' && (
         <div ref={searchBoxRef} className="sg-search">
           <form
             role="search"
@@ -244,6 +250,7 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
           )}
         </div>
 
+        )}
         <div className="sg-actions" role="group" aria-label="Forecast tools">
           <button
             type="button"
@@ -296,7 +303,8 @@ function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) 
           </button>
           <button
             type="button"
-            onClick={onOpenDrawer}
+            onClick={() => setActiveView('saved')}
+            aria-current={activeView === 'saved' ? 'page' : undefined}
             title="Saved locations"
             aria-label="Saved locations"
             className="sg-action-btn relative"

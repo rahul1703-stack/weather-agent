@@ -1,3 +1,4 @@
+import useAppStore from '../../stores/appStore';
 /**
  * Nimbus UI · Liquid Navbar — "Waterline"
  * Performance-tuned for mobile GPUs: early SDF discard, droplet-scoped caustics,
@@ -180,6 +181,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
   style,
 }) {
   const lightweight = useLightweightEffects();
+  const reduce = useAppStore(s => s.preferences.reduced || s.preferences.battery);
   const [inner, setInner] = useState(defaultActive);
   const current = Math.max(0, Math.min(items.length - 1, active ?? inner));
   const navRef = useRef(null);
@@ -463,7 +465,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
       draw();
     }
     function preference() {
-      s.reduce = media.matches;
+      s.reduce = media.matches || reduce;
       setRefract(!lightweight && !s.reduce && supportsRefraction());
       measure(false);
     }
@@ -475,7 +477,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
       });
     }
 
-    s.reduce = media.matches;
+    s.reduce = media.matches || reduce;
     init();
     preference();
     const resize = new ResizeObserver(scheduleMeasure);
@@ -506,7 +508,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
       void audio.current?.close();
       audio.current = null;
     };
-  }, [draw, measure, step, items.length, lightweight]);
+  }, [draw, measure, step, items.length, lightweight, reduce]);
 
   useLayoutEffect(() => {
     activeRef.current = current;
