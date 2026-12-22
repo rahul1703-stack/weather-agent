@@ -81,6 +81,18 @@ const useAppStore = create((set, get) => ({
       saveToStorage('savedLocations', updated);
     }
   },
+  addSavedLocations: (locations = []) => {
+    const updated = [...get().savedLocations];
+    for (const loc of locations) {
+      if (loc?.latitude == null || loc?.longitude == null) continue;
+      const exists = updated.some(
+        (l) => Math.abs(l.latitude - loc.latitude) < 0.01 && Math.abs(l.longitude - loc.longitude) < 0.01
+      );
+      if (!exists) updated.push(loc);
+    }
+    set({ savedLocations: updated });
+    saveToStorage('savedLocations', updated);
+  },
   removeSavedLocation: (index) => {
     const current = get().savedLocations;
     const updated = current.filter((_, i) => i !== index);

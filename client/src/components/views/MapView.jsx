@@ -4,16 +4,19 @@ import 'leaflet/dist/leaflet.css';
 import { useQuery } from '@tanstack/react-query';
 import {
   LuArrowUpRight,
+  LuBookmark,
   LuCloud,
   LuCloudRain,
   LuCompass,
   LuGauge,
   LuLayers,
   LuLoaderCircle,
+  LuMapPin,
   LuPause,
   LuPlay,
   LuRadar,
   LuSatellite,
+  LuShieldAlert,
   LuThermometer,
   LuTriangleAlert,
   LuWind,
@@ -21,8 +24,16 @@ import {
 } from 'react-icons/lu';
 import { API_BASE_URL } from '../../config';
 import useAppStore from '../../stores/appStore';
+import { useSavedLocationHazards } from '../../hooks/useSavedLocationHazards';
 import LiquidGlass from '../ui/LiquidGlass';
+import MultiLocationComparison from '../map/MultiLocationComparison';
 import { fetchAccuWeatherImagery, fetchRainViewerFrames, warmMapTiles } from '../../lib/api';
+import {
+  ESTIMATED_LEGEND_ITEMS,
+  INDIA_ML_ENVELOPE,
+  REGIONAL_PROFILES_META,
+  locationCoordKey,
+} from '../../utils/mapIntelligence';
 import {
   formatHumidity,
   formatPressure,
@@ -145,6 +156,10 @@ const HAZARD_KEY = [
  */
 export default function MapView({ weather, hazardData, units }) {
   const location = useAppStore((s) => s.location);
+  const setLocation = useAppStore((s) => s.setLocation);
+  const savedLocations = useAppStore((s) => s.savedLocations);
+  const addSavedLocation = useAppStore((s) => s.addSavedLocation);
+  const addSavedLocations = useAppStore((s) => s.addSavedLocations);
   const skyTone = useAppStore((s) => s.skyTone);
   const windUnit = useAppStore((s) => s.windUnit);
   const pressureUnit = useAppStore((s) => s.pressureUnit);
@@ -152,11 +167,15 @@ export default function MapView({ weather, hazardData, units }) {
   const [activeLayer, setActiveLayer] = useState('radar');
   const [basemapStyle, setBasemapStyle] = useState('minimal');
   const [overlayOpacity, setOverlayOpacity] = useState(0.78);
+  const [showEstimated, setShowEstimated] = useState(true);
   const [showHazards, setShowHazards] = useState(true);
+  const [showRegional, setShowRegional] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [radarIndex, setRadarIndex] = useState(0);
   const [isTilesLoading, setIsTilesLoading] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [selectedRegion, setSelectedRegion] = useState(null);
+  const [selectedStation, setSelectedStation] = useState(null);
   const [showImagery, setShowImagery] = useState(false);
 
   const mapContainerRef = useRef(null);
@@ -164,12 +183,25 @@ export default function MapView({ weather, hazardData, units }) {
   const baseLayerRef = useRef(null);
   const refLayerRef = useRef(null);
   const scaleControlRef = useRef(null);
+  const estimatedLayerRef = useRef(null);
+  const regionalLayerRef = useRef(null);
+  const savedLayerRef = useRef(null);
   const markersLayerRef = useRef(null);
   const owmPoolRef = useRef(new Map());
   const radarPoolRef = useRef(new Map());
 
   const lat = location?.latitude != null ? Number(location.latitude) : 28.6139;
   const lon = location?.longitude != null ? Number(location.longitude) : 77.209;
+
+  const { savedSnapshots, comparisonRows, isFetchingAny } = useSavedLocationHazards(
+    savedLocations,
+    { activeLocation: location, activeHazardData: hazardData }
+  );
+
+  const activeKey = locationCoordKey(location);
+  const isActiveSaved = Boolean(
+    activeKey && savedLocations.some((item) => locationCoordKey(item) === activeKey)
+  );
 
   // Warm server-side OWM tile cache for active location so tab switches feel instant
   useEffect(() => {
@@ -234,6 +266,9 @@ export default function MapView({ weather, hazardData, units }) {
     labelPane.style.zIndex = '350';
     labelPane.style.pointerEvents = 'none';
 
+    estimatedLayerRef.current = L.layerGroup().addTo(map);
+    regionalLayerRef.current = L.layerGroup().addTo(map);
+    savedLayerRef.current = L.layerGroup().addTo(map);
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
@@ -248,6 +283,9 @@ export default function MapView({ weather, hazardData, units }) {
       baseLayerRef.current = null;
       refLayerRef.current = null;
       scaleControlRef.current = null;
+      estimatedLayerRef.current = null;
+      regionalLayerRef.current = null;
+      savedLayerRef.current = null;
       markersLayerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -408,23 +446,139 @@ export default function MapView({ weather, hazardData, units }) {
     }
   }, [activeLayer, overlayOpacity, radarFrames, radarIndex, rainViewerData?.host]);
 
-  // Plot user pin and hazard markers
+  // 1. Weather-derived / ML-estimated hazard zones (dashed rings)
+  useEffect(() => {
+    const group = estimatedLayerRef.current;
+    if (!group) return;
+    group.clearLayers();
+    if (!showEstimated) return;
+
+    comparisonRows.forEach((row) => {
+      if (!row.fetched || !Number.isFinite(row.latitude) || !Number.isFinite(row.longitude)) return;
+      const circle = L.circle([row.latitude, row.longitude], {
+        radius: row.radiusMeters,
+        color: row.tierColor,
+        weight: row.isActive ? 2 : 1.5,
+        dashArray: '6 5',
+        fillColor: row.tierColor,
+        fillOpacity: row.fillOpacity,
+      });
+      circle.on('click', () => {
+        setSelectedEvent(null);
+        setSelectedRegion(null);
+        setSelectedStation(row);
+      });
+      circle.bindTooltip(
+        createTooltipNode(
+          `${row.name}: Estimated ${row.tierLabel}${row.overallScore != null ? ` (${row.overallScore}/100)` : ''} · ${row.dominantHazard} (Model estimate)`
+        ),
+        { direction: 'top' }
+      );
+      circle.addTo(group);
+    });
+  }, [comparisonRows, showEstimated]);
+
+  // 2. Regional profile layer (4 India climate pilots + India ML v2 coverage envelope)
+  useEffect(() => {
+    const group = regionalLayerRef.current;
+    if (!group) return;
+    group.clearLayers();
+    if (!showRegional) return;
+
+    L.rectangle(INDIA_ML_ENVELOPE.bounds, {
+      color: '#6366f1',
+      weight: 1.25,
+      dashArray: '8 6',
+      fill: false,
+      interactive: false,
+    }).addTo(group);
+
+    REGIONAL_PROFILES_META.forEach((pilot) => {
+      L.circle([pilot.latitude, pilot.longitude], {
+        radius: pilot.radiusKm * 1000,
+        color: pilot.color,
+        weight: 1.75,
+        dashArray: '4 4',
+        fillColor: pilot.color,
+        fillOpacity: 0.14,
+      }).addTo(group);
+
+      const pin = L.circleMarker([pilot.latitude, pilot.longitude], {
+        radius: selectedRegion?.id === pilot.id ? 8 : 5.5,
+        color: '#ffffff',
+        weight: 1.5,
+        fillColor: pilot.color,
+        fillOpacity: 0.95,
+      });
+      pin.on('click', () => {
+        setSelectedEvent(null);
+        setSelectedStation(null);
+        setSelectedRegion(pilot);
+      });
+      pin.bindTooltip(
+        createTooltipNode(`${pilot.name} (${pilot.type} · ${pilot.radiusKm} km pilot)`),
+        { direction: 'top' }
+      );
+      pin.addTo(group);
+    });
+  }, [selectedRegion?.id, showRegional]);
+
+  // 3. Monitored saved station pins & active user pin
+  useEffect(() => {
+    const group = savedLayerRef.current;
+    if (!group) return;
+    group.clearLayers();
+
+    savedSnapshots.forEach((row) => {
+      if (row.isActive || !Number.isFinite(row.latitude) || !Number.isFinite(row.longitude)) return;
+      const pin = L.circleMarker([row.latitude, row.longitude], {
+        radius: selectedStation?.key === row.key ? 8 : 6.5,
+        color: row.tierColor,
+        weight: 2.2,
+        fillColor: '#0f172a',
+        fillOpacity: 0.95,
+      });
+      pin.on('click', () => {
+        setSelectedEvent(null);
+        setSelectedRegion(null);
+        setSelectedStation(row);
+      });
+      pin.bindTooltip(
+        createTooltipNode(
+          `Saved: ${row.name} · ${row.overallScore != null ? `${row.overallScore}/100 (${row.tierLabel})` : row.tierLabel}`
+        ),
+        { direction: 'top' }
+      );
+      pin.addTo(group);
+    });
+
+    const activeRow = comparisonRows.find((r) => r.isActive);
+    const activePin = L.circleMarker([lat, lon], {
+      radius: 7.5,
+      color: '#ffffff',
+      weight: 2.5,
+      fillColor: skyTone === 'dark' ? '#38bdf8' : '#0284c7',
+      fillOpacity: 1,
+    });
+    if (activeRow) {
+      activePin.on('click', () => {
+        setSelectedEvent(null);
+        setSelectedRegion(null);
+        setSelectedStation(activeRow);
+      });
+    }
+    activePin
+      .bindTooltip(createTooltipNode(`${location?.name || 'Active location'} (Active station)`), { direction: 'top' })
+      .addTo(group);
+  }, [comparisonRows, lat, lon, location?.name, savedSnapshots, selectedStation?.key, skyTone]);
+
+  // 4. Reported disaster markers (external feeds: EONET / USGS / GDACS / NDMA)
   const hazards = useMemo(() => hazardData?.hazards ?? [], [hazardData?.hazards]);
 
   useEffect(() => {
     const group = markersLayerRef.current;
     if (!group) return;
     group.clearLayers();
-
-    L.circleMarker([lat, lon], {
-      radius: 7,
-      color: '#ffffff',
-      weight: 2,
-      fillColor: skyTone === 'dark' ? '#38bdf8' : '#0284c7',
-      fillOpacity: 1,
-    })
-      .bindTooltip(createTooltipNode(location?.name || 'Active location'), { direction: 'top' })
-      .addTo(group);
 
     if (!showHazards) return;
 
@@ -441,21 +595,41 @@ export default function MapView({ weather, hazardData, units }) {
         fillOpacity: 0.92,
       });
 
-      marker.on('click', () => setSelectedEvent(h));
-      marker.bindTooltip(createTooltipNode(`${h.title} (${h.distanceKm ?? '--'} km)`), { direction: 'top' });
+      marker.on('click', () => {
+        setSelectedRegion(null);
+        setSelectedStation(null);
+        setSelectedEvent(h);
+      });
+      marker.bindTooltip(
+        createTooltipNode(`Reported (${h.source || 'Feed'}): ${h.title} (${h.distanceKm ?? '--'} km)`),
+        { direction: 'top' }
+      );
       marker.addTo(group);
     });
-  }, [hazards, lat, lon, location?.name, selectedEvent?.id, showHazards, skyTone]);
+  }, [hazards, selectedEvent?.id, showHazards]);
 
   const handleFocusEvent = (h) => {
+    setSelectedRegion(null);
+    setSelectedStation(null);
     setSelectedEvent(h);
     if (mapRef.current && h.latitude != null && h.longitude != null) {
       mapRef.current.flyTo([h.latitude, h.longitude], Math.max(6, mapRef.current.getZoom()), { duration: 0.5 });
     }
   };
 
+  const handleFocusStation = (row) => {
+    setSelectedEvent(null);
+    setSelectedRegion(null);
+    setSelectedStation(row);
+    if (mapRef.current && Number.isFinite(row.latitude) && Number.isFinite(row.longitude)) {
+      mapRef.current.flyTo([row.latitude, row.longitude], Math.max(6, mapRef.current.getZoom()), { duration: 0.5 });
+    }
+  };
+
   const handleRecenter = () => {
     setSelectedEvent(null);
+    setSelectedRegion(null);
+    setSelectedStation(null);
     mapRef.current?.flyTo([lat, lon], 5, { duration: 0.5 });
   };
 
@@ -562,12 +736,47 @@ export default function MapView({ weather, hazardData, units }) {
 
           <button
             type="button"
+            onClick={() => setShowEstimated((v) => !v)}
+            aria-pressed={showEstimated}
+            className={`topnav-btn text-xs ${showEstimated ? 'is-active' : ''}`}
+            style={{
+              borderColor: showEstimated ? 'var(--accent-border)' : 'var(--border-hairline)',
+              backgroundColor: showEstimated ? 'var(--accent-soft)' : undefined,
+              color: showEstimated ? 'var(--accent)' : undefined,
+            }}
+          >
+            <LuShieldAlert size={14} aria-hidden="true" />
+            <span>Est. risk zones</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowRegional((v) => !v)}
+            aria-pressed={showRegional}
+            className={`topnav-btn text-xs ${showRegional ? 'is-active' : ''}`}
+            style={{
+              borderColor: showRegional ? 'var(--accent-border)' : 'var(--border-hairline)',
+              backgroundColor: showRegional ? 'var(--accent-soft)' : undefined,
+              color: showRegional ? 'var(--accent)' : undefined,
+            }}
+          >
+            <LuMapPin size={14} aria-hidden="true" />
+            <span>Regional profiles (4)</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowHazards((v) => !v)}
+            aria-pressed={showHazards}
             className={`topnav-btn text-xs ${showHazards ? 'is-active' : ''}`}
-            style={{ borderColor: 'var(--border-hairline)' }}
+            style={{
+              borderColor: showHazards ? 'var(--accent-border)' : 'var(--border-hairline)',
+              backgroundColor: showHazards ? 'var(--accent-soft)' : undefined,
+              color: showHazards ? 'var(--accent)' : undefined,
+            }}
           >
             <LuTriangleAlert size={14} aria-hidden="true" />
-            <span>Hazards ({hazards.length})</span>
+            <span>Reported ({hazards.length})</span>
           </button>
 
           <button
@@ -632,7 +841,7 @@ export default function MapView({ weather, hazardData, units }) {
               </div>
             </LiquidGlass>
 
-            {/* Selected Hazard Inspector */}
+            {/* Selected Reported Hazard / Regional Profile / Station Inspector */}
             {selectedEvent && (
               <LiquidGlass
                 radius={16}
@@ -644,12 +853,20 @@ export default function MapView({ weather, hazardData, units }) {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    <span className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--accent)' }}>
+                      Reported disaster · {selectedEvent.source || 'Official feed'}
+                    </span>
+                    <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-primary)' }}>
                       {selectedEvent.title}
                     </div>
                     <div className="text-[11px] mt-1 tabular-nums" style={{ color: 'var(--text-secondary)' }}>
-                      {selectedEvent.category} · {selectedEvent.distanceKm ?? '--'} km
+                      {selectedEvent.category} · {selectedEvent.distanceKm ?? '--'} km away
                     </div>
+                    {selectedEvent.severityText && (
+                      <div className="text-[11px] mt-1" style={{ color: 'var(--text-tertiary)' }}>
+                        {selectedEvent.severityText}
+                      </div>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -675,59 +892,223 @@ export default function MapView({ weather, hazardData, units }) {
                 )}
               </LiquidGlass>
             )}
+
+            {selectedRegion && (
+              <LiquidGlass
+                radius={16}
+                bezel={20}
+                strength={42}
+                blur={0.8}
+                className="w-72 sm:w-80 p-3.5"
+                style={{ position: 'absolute', top: 12, left: 56, zIndex: 400 }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: selectedRegion.color }}>
+                      Regional profile · {selectedRegion.type} ({selectedRegion.radiusKm} km radius)
+                    </span>
+                    <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-primary)' }}>
+                      {selectedRegion.name}, {selectedRegion.admin1}
+                    </div>
+                    <p className="text-[11px] mt-1 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                      {selectedRegion.exposure}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLocation({
+                          name: selectedRegion.name,
+                          admin1: selectedRegion.admin1,
+                          country: selectedRegion.country,
+                          country_code: selectedRegion.country_code,
+                          latitude: selectedRegion.latitude,
+                          longitude: selectedRegion.longitude,
+                        });
+                        setSelectedRegion(null);
+                      }}
+                      className="topnav-btn text-[11px] mt-2"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'var(--accent-border)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      <span>Switch forecast to {selectedRegion.name}</span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRegion(null)}
+                    className="p-1 bg-transparent border-0 cursor-pointer"
+                    style={{ color: 'var(--text-tertiary)' }}
+                    aria-label="Close regional profile details"
+                  >
+                    <LuX size={14} />
+                  </button>
+                </div>
+              </LiquidGlass>
+            )}
+
+            {selectedStation && (
+              <LiquidGlass
+                radius={16}
+                bezel={20}
+                strength={42}
+                blur={0.8}
+                className="w-72 sm:w-80 p-3.5"
+                style={{ position: 'absolute', top: 12, left: 56, zIndex: 400 }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: selectedStation.tierColor }}>
+                      Estimated hazard monitor (non-official)
+                    </span>
+                    <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--text-primary)' }}>
+                      {selectedStation.name}
+                    </div>
+                    <div className="text-[11px] mt-1 tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                      Score {selectedStation.overallScore != null ? `${selectedStation.overallScore}/100` : '--'} · {selectedStation.tierLabel} · {selectedStation.dominantHazard}
+                    </div>
+                    {selectedStation.mlAvailable && selectedStation.rain6hProb != null && (
+                      <div className="text-[11px] mt-0.5 tabular-nums" style={{ color: 'var(--accent)' }}>
+                        6h ML rain: {Math.round(selectedStation.rain6hProb * 100)}% (india-v2)
+                      </div>
+                    )}
+                    {!selectedStation.isActive && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLocation(selectedStation.location);
+                          setSelectedStation(null);
+                        }}
+                        className="topnav-btn text-[11px] mt-2"
+                        style={{
+                          backgroundColor: 'var(--accent-soft)',
+                          borderColor: 'var(--accent-border)',
+                          color: 'var(--accent)',
+                        }}
+                      >
+                        <span>Switch active location</span>
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStation(null)}
+                    className="p-1 bg-transparent border-0 cursor-pointer"
+                    style={{ color: 'var(--text-tertiary)' }}
+                    aria-label="Close station details"
+                  >
+                    <LuX size={14} />
+                  </button>
+                </div>
+              </LiquidGlass>
+            )}
             </div>
           </LiquidGlass>
 
-          {/* Color-Coded Data Scale & Telemetry Card */}
+          {/* Distinct Legends Card: Weather Scale vs Estimated Zones vs Reported Feeds vs Regional Layers */}
           <LiquidGlass
             radius={16}
             bezel={20}
             strength={42}
             blur={0.8}
-            className="sm:w-[305px]"
+            className="w-full"
             style={{ zIndex: 400 }}
           >
-            <div className="desk-panel p-3 pointer-events-none flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {activeLayerMeta.label}
-              </span>
-              {centerReading && (
-                <span className="text-[11px] font-medium tabular-nums truncate" style={{ color: 'var(--accent)' }}>
-                  {location?.name || 'Local'}: {centerReading}
-                </span>
-              )}
-            </div>
-
-            {/* Color Scale Gradient Bar + Numeric Ticks */}
-            <div className="flex flex-col gap-1">
-              <div
-                className="h-2.5 w-full rounded-full border"
-                style={{
-                  background: activeLayerMeta.gradient,
-                  borderColor: 'var(--border-hairline)',
-                }}
-              />
-              <div className="flex items-center justify-between text-[10px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
-                {scaleTicks.map((tick) => (
-                  <span key={tick}>{tick}</span>
-                ))}
-              </div>
-            </div>
-
-            {showHazards && (
-              <div
-                className="pt-1.5 border-t flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px]"
-                style={{ borderColor: 'var(--separator-light)', color: 'var(--text-secondary)' }}
-              >
-                {HAZARD_KEY.map((item) => (
-                  <span key={item.label} className="inline-flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
-                    <span>{item.label}</span>
+            <div className="desk-panel p-3.5 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs" aria-label="Map legends">
+              {/* Column 1: Active Weather Tile Scale */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    {activeLayerMeta.label} overlay
                   </span>
-                ))}
+                  {centerReading && (
+                    <span className="text-[11px] font-medium tabular-nums truncate" style={{ color: 'var(--accent)' }}>
+                      {location?.name || 'Local'}: {centerReading}
+                    </span>
+                  )}
+                </div>
+                <div
+                  className="h-2.5 w-full rounded-full border"
+                  style={{
+                    background: activeLayerMeta.gradient,
+                    borderColor: 'var(--border-hairline)',
+                  }}
+                />
+                <div className="flex items-center justify-between text-[10px] tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                  {scaleTicks.map((tick) => (
+                    <span key={tick}>{tick}</span>
+                  ))}
+                </div>
               </div>
-            )}
+
+              {/* Column 2: Estimated / Weather-Derived Hazard Zones (Dashed) */}
+              <div
+                className="flex flex-col gap-1.5 md:border-l md:pl-3"
+                style={{ borderColor: 'var(--separator-light)' }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    Estimated hazards (dashed zones)
+                  </span>
+                  <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                    Model estimate
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                  {ESTIMATED_LEGEND_ITEMS.map((item) => (
+                    <span key={item.key} className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-3 h-3 rounded-full border-2 border-dashed"
+                        style={{ borderColor: item.color, backgroundColor: `${item.color}24` }}
+                      />
+                      <span>{item.label}</span>
+                    </span>
+                  ))}
+                </div>
+                <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                  Computed from Open-Meteo, regional rules &amp; india-v2; not an official warning.
+                </span>
+              </div>
+
+              {/* Column 3: Reported Disasters & Regional Profile Pins */}
+              <div
+                className="flex flex-col gap-1.5 md:border-l md:pl-3"
+                style={{ borderColor: 'var(--separator-light)' }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    Reported feeds &amp; profiles (solid pins)
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                    <LuBookmark size={10} aria-hidden="true" />
+                    <span>{savedSnapshots.length} saved</span>
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                  {HAZARD_KEY.map((item) => (
+                    <span key={item.label} className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                      <span>{item.label}</span>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]" style={{ color: 'var(--text-tertiary)' }}>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full border border-dashed" style={{ borderColor: '#6366f1' }} />
+                    <span>ML v2 envelope</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: '#0ea5e9' }} />
+                    <span>10 km pilot zone</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-2.5 h-2.5 rounded-full border-2" style={{ borderColor: '#38bdf8', backgroundColor: '#0f172a' }} />
+                    <span>Saved station</span>
+                  </span>
+                </div>
+              </div>
             </div>
           </LiquidGlass>
         </div>
@@ -814,6 +1195,30 @@ export default function MapView({ weather, hazardData, units }) {
           </div>
         </LiquidGlass>
       )}
+
+      {/* Multi-Location Hazard Monitoring & Comparison Matrix */}
+      <MultiLocationComparison
+        rows={comparisonRows}
+        savedCount={savedLocations.length}
+        isFetching={isFetchingAny}
+        activeLocation={location}
+        isActiveSaved={isActiveSaved}
+        onSelectLocation={setLocation}
+        onFocusStation={handleFocusStation}
+        onPinActive={() => location && addSavedLocation(location)}
+        onPinPilots={() =>
+          addSavedLocations(
+            REGIONAL_PROFILES_META.map((p) => ({
+              name: p.name,
+              admin1: p.admin1,
+              country: p.country,
+              country_code: p.country_code,
+              latitude: p.latitude,
+              longitude: p.longitude,
+            }))
+          )
+        }
+      />
 
       {/* Optional IR Satellite Strip */}
       {showImagery && (

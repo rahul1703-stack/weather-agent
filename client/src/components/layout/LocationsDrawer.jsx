@@ -3,28 +3,60 @@ import {
   LuBookmark,
   LuBookmarkPlus,
   LuCheck,
+  LuMap,
   LuMapPin,
   LuSearch,
   LuSlidersHorizontal,
+  LuSparkles,
   LuTrash2,
   LuX,
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
+import { useSavedLocationHazards } from '../../hooks/useSavedLocationHazards';
+import { REGIONAL_PROFILES_META, locationCoordKey } from '../../utils/mapIntelligence';
 import LiquidGlass from '../ui/LiquidGlass';
 
 /**
- * LocationsDrawer — Slide-over saved cities manager with live geocoding search.
+ * LocationsDrawer — Slide-over saved cities manager with live geocoding search
+ * and per-station Phase 8 hazard risk monitoring.
  */
 export default function LocationsDrawer({ isOpen, onClose }) {
   const location = useAppStore((s) => s.location);
   const setLocation = useAppStore((s) => s.setLocation);
   const savedLocations = useAppStore((s) => s.savedLocations);
   const addSavedLocation = useAppStore((s) => s.addSavedLocation);
+  const addSavedLocations = useAppStore((s) => s.addSavedLocations);
   const removeSavedLocation = useAppStore((s) => s.removeSavedLocation);
   const setActiveView = useAppStore((s) => s.setActiveView);
 
   const { query, setQuery, results, clear } = useLocationSearch();
+  const { savedSnapshots } = useSavedLocationHazards(savedLocations, {
+    activeLocation: location,
+    enabled: isOpen,
+  });
+
+  const snapshotByKey = new Map(savedSnapshots.map((snap) => [snap.key, snap]));
+  const pilotCountPresent = REGIONAL_PROFILES_META.filter((pilot) =>
+    savedLocations.some(
+      (item) =>
+        Math.abs(item.latitude - pilot.latitude) < 0.02 &&
+        Math.abs(item.longitude - pilot.longitude) < 0.02
+    )
+  ).length;
+
+  const handleAddPilots = () => {
+    addSavedLocations(
+      REGIONAL_PROFILES_META.map((p) => ({
+        name: p.name,
+        admin1: p.admin1,
+        country: p.country,
+        country_code: p.country_code,
+        latitude: p.latitude,
+        longitude: p.longitude,
+      }))
+    );
+  };
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -179,12 +211,23 @@ export default function LocationsDrawer({ isOpen, onClose }) {
             )}
           </div>
 
-          {/* Saved list */}
+          {/* Saved list with Phase 8 hazard telemetry */}
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                Pinned places ({savedLocations.length})
+                Monitored stations ({savedLocations.length})
               </span>
+              {pilotCountPresent < REGIONAL_PROFILES_META.length && (
+                <button
+                  type="button"
+                  onClick={handleAddPilots}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium bg-transparent border-0 cursor-pointer p-0"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  <LuSparkles size={12} aria-hidden="true" />
+                  <span>Pin 4 pilots</span>
+                </button>
+              )}
             </div>
 
             {savedLocations.length === 0 ? (
@@ -195,7 +238,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
                   color: 'var(--text-tertiary)',
                 }}
               >
-                No saved locations yet. Save the active city or search above to pin stations.
+                No saved locations yet. Save the active city, search above, or pin the 4 climate pilots to monitor multi-city risk.
               </div>
             ) : (
               <div className="flex flex-col gap-2">
@@ -203,46 +246,87 @@ export default function LocationsDrawer({ isOpen, onClose }) {
                   const isActive =
                     Math.abs(item.latitude - location?.latitude) < 0.01 &&
                     Math.abs(item.longitude - location?.longitude) < 0.01;
+                  const snap = snapshotByKey.get(locationCoordKey(item));
                   return (
                     <div
                       key={`${item.name}-${idx}`}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-colors"
+                      className="flex flex-col gap-2 p-2.5 rounded-xl border transition-colors"
                       style={{
                         backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--bg-surface-2)',
                         borderColor: isActive ? 'var(--accent-border)' : 'var(--border-hairline)',
                       }}
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLocation(item);
-                          onClose();
-                        }}
-                        className="flex items-center gap-2.5 min-w-0 flex-1 text-left bg-transparent border-0 cursor-pointer p-0"
-                      >
-                        <LuMapPin
-                          size={15}
-                          style={{ color: isActive ? 'var(--accent)' : 'var(--text-tertiary)' }}
-                          className="shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                            {item.name}
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLocation(item);
+                            onClose();
+                          }}
+                          className="flex items-center gap-2.5 min-w-0 flex-1 text-left bg-transparent border-0 cursor-pointer p-0"
+                        >
+                          <LuMapPin
+                            size={15}
+                            style={{ color: isActive ? 'var(--accent)' : snap?.tierColor || 'var(--text-tertiary)' }}
+                            className="shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                              {item.name}
+                            </div>
+                            <div className="text-[11px] truncate" style={{ color: 'var(--text-tertiary)' }}>
+                              {[item.admin1, item.country].filter(Boolean).join(', ') || `${item.latitude.toFixed(2)}, ${item.longitude.toFixed(2)}`}
+                            </div>
                           </div>
-                          <div className="text-[11px] truncate" style={{ color: 'var(--text-tertiary)' }}>
-                            {[item.admin1, item.country].filter(Boolean).join(', ') || `${item.latitude.toFixed(2)}, ${item.longitude.toFixed(2)}`}
-                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSavedLocation(idx)}
+                          aria-label={`Remove ${item.name}`}
+                          className="p-1.5 rounded-lg bg-transparent border-0 cursor-pointer hover:bg-[var(--pill-bg-hover)]"
+                          style={{ color: 'var(--text-tertiary)' }}
+                        >
+                          <LuTrash2 size={14} />
+                        </button>
+                      </div>
+
+                      {snap && (
+                        <div className="flex flex-wrap items-center gap-1.5 pl-6 text-[10px] tabular-nums">
+                          <span
+                            className="px-2 py-0.5 rounded-full border font-semibold"
+                            style={{
+                              borderColor: snap.tierColor,
+                              color: snap.tierColor,
+                            }}
+                          >
+                            {snap.isLoading
+                              ? 'Checking risk…'
+                              : snap.overallScore != null
+                                ? `${snap.overallScore}/100 · ${snap.tierLabel}`
+                                : snap.tierLabel}
+                          </span>
+                          {snap.mlAvailable && snap.rain6hProb != null && (
+                            <span
+                              className="px-2 py-0.5 rounded-full border"
+                              style={{
+                                borderColor: 'var(--border-hairline)',
+                                color: 'var(--text-secondary)',
+                              }}
+                            >
+                              6h ML {Math.round(snap.rain6hProb * 100)}%
+                            </span>
+                          )}
+                          <span
+                            className="px-2 py-0.5 rounded-full border capitalize"
+                            style={{
+                              borderColor: 'var(--border-hairline)',
+                              color: 'var(--text-tertiary)',
+                            }}
+                          >
+                            {snap.regionalType} · {snap.reportedCount} reported
+                          </span>
                         </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeSavedLocation(idx)}
-                        aria-label={`Remove ${item.name}`}
-                        className="p-1.5 rounded-lg bg-transparent border-0 cursor-pointer hover:bg-[var(--pill-bg-hover)]"
-                        style={{ color: 'var(--text-tertiary)' }}
-                      >
-                        <LuTrash2 size={14} />
-                      </button>
+                      )}
                     </div>
                   );
                 })}
@@ -252,9 +336,25 @@ export default function LocationsDrawer({ isOpen, onClose }) {
         </div>
 
         <div
-          className="px-5 py-3.5 border-t flex items-center justify-between"
+          className="px-5 py-3.5 border-t flex items-center justify-between gap-2"
           style={{ borderColor: 'var(--border-hairline)' }}
         >
+          <button
+            type="button"
+            onClick={() => {
+              setActiveView('explore');
+              onClose();
+            }}
+            className="topnav-btn text-xs"
+            style={{
+              backgroundColor: 'var(--accent-soft)',
+              borderColor: 'var(--accent-border)',
+              color: 'var(--accent)',
+            }}
+          >
+            <LuMap size={14} />
+            <span>Compare on map</span>
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -264,7 +364,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
             className="topnav-btn text-xs"
           >
             <LuSlidersHorizontal size={14} />
-            <span>Units & preferences</span>
+            <span>Units</span>
           </button>
         </div>
         </aside>
