@@ -10,7 +10,6 @@ import indianWeatherRouter from './routes/indianWeather.js';
 import marineRouter from './routes/marine.js';
 import accuWeatherRouter from './routes/accuWeather.js';
 import mapRouter from './routes/map.js';
-import collectorRouter from './routes/collector.js';
 import intelligenceRouter from './routes/intelligence.js';
 import assistantRouter from './routes/assistant.js';
 import { startDataCollector } from './services/dataCollector.js';
@@ -62,7 +61,6 @@ app.use('/api/indian-weather', indianWeatherRouter);
 app.use('/api/marine', marineRouter);
 app.use('/api/accuweather', accuWeatherRouter);
 app.use('/api/map', mapRouter);
-app.use('/api/collector', collectorRouter);
 app.use('/api/intelligence', intelligenceRouter);
 app.use('/api/assistant', assistantRouter);
 

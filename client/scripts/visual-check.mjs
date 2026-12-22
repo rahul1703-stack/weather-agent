@@ -15,6 +15,7 @@ function parseArgs(argv) {
     url: 'http://localhost:5173',
     out: path.join(os.tmpdir(), 'skyguard-visual-regression'),
     port: 9229,
+    performance: argv.includes('--performance'),
   };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--url' && argv[i + 1]) args.url = argv[++i];
@@ -170,6 +171,50 @@ class CDPClient {
   }
 }
 
+// Opt-in production scroll benchmark. Frame intervals measure browser scheduling,
+// not hardware presentation or battery consumption.
+async function measureMobileScroll(client, args, setViewport) {
+  await setViewport(390, 844, true);
+  await client.navigate(args.url);
+  await client.waitFor("document.body.innerText.includes('Hourly timeline')", 30000);
+  for (const view of ['Forecast', 'Intelligence']) {
+    if (view === 'Intelligence') {
+      await client.eval("document.querySelector('[data-tab=Intelligence]').click()");
+      await client.waitFor("document.body.innerText.includes('Regional vulnerability')", 20000);
+    }
+    await new Promise(resolve => setTimeout(resolve, 2200));
+    const metrics = await client.eval(`(async () => {
+      const frames = [];
+      const tasks = [];
+      const observer = new PerformanceObserver(list => tasks.push(...list.getEntries()));
+      observer.observe({type: 'longtask'});
+      const start = performance.now();
+      let last = start;
+      await new Promise(resolve => requestAnimationFrame(function tick(now) {
+        if (last !== start) frames.push(now - last);
+        last = now;
+        const progress = Math.min((now - start) / 4000, 1);
+        const top = (document.documentElement.scrollHeight - innerHeight) * Math.sin(Math.PI * progress);
+        scrollTo({top, behavior: 'instant'});
+        if (progress < 1) requestAnimationFrame(tick);
+        else resolve();
+      }));
+      observer.disconnect();
+      return {
+        fps: Number((frames.length * 1000 / frames.reduce((a, b) => a + b, 0)).toFixed(1)),
+        p95Ms: Number(frames.sort((a,b) => a-b)[Math.floor(frames.length * .95)].toFixed(1)),
+        over24ms: frames.filter(f => f > 24).length,
+        longTasks: tasks.length,
+        displacementFilters: document.querySelectorAll('feDisplacementMap').length,
+        activeIcons: [...document.querySelectorAll('.animated-weather-icon')].filter(s => !s.animationsPaused()).length,
+      };
+    })()`);
+    console.log(view, metrics);
+    if (metrics.displacementFilters) throw new Error('Mobile glass displacement still active');
+  }
+  if (client.exceptions.length) throw new Error(client.exceptions.join(' '));
+}
+
 async function run() {
   const args = parseArgs(process.argv.slice(2));
   await fs.mkdir(args.out, { recursive: true });
@@ -202,10 +247,15 @@ async function run() {
       await client.send('Emulation.setDeviceMetricsOverride', {
         width,
         height,
-        deviceScaleFactor: 1,
+        deviceScaleFactor: args.performance ? 2 : 1,
         mobile,
       });
     };
+
+    if (args.performance) {
+      await measureMobileScroll(client, args, setViewport);
+      return;
+    }
 
     const checks = [];
     const pause = ms => new Promise(resolve => setTimeout(resolve, ms));

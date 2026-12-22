@@ -1,22 +1,15 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   LuBookmark,
   LuCloudRain,
-  LuDatabase,
-  LuDownload,
   LuGauge,
-  LuHistory,
   LuInfo,
   LuMapPin,
-  LuRefreshCw,
   LuRuler,
   LuThermometer,
   LuTrash2,
   LuWind,
 } from 'react-icons/lu';
-import { API_BASE_URL, APP_NAME, APP_TAGLINE } from '../../config';
-import { fetchCollectorPreview, fetchCollectorStatus, triggerCollectorPost } from '../../lib/api';
+import { APP_NAME, APP_TAGLINE } from '../../config';
 import useAppStore from '../../stores/appStore';
 import LiquidGlass from '../ui/LiquidGlass';
 
@@ -57,7 +50,7 @@ function Segmented({ options, value, onChange, label }) {
 }
 
 /**
- * SettingsView — SkyGuard preferences desk for units, saved locations, and sources.
+ * SettingsView — SkyGuard preferences desk for units and saved locations.
  */
 export default function SettingsView() {
   const units = useAppStore((s) => s.units);
@@ -73,44 +66,6 @@ export default function SettingsView() {
   const setLocation = useAppStore((s) => s.setLocation);
   const setActiveView = useAppStore((s) => s.setActiveView);
 
-  const [collectorBusy, setCollectorBusy] = useState(null);
-  const [collectorNote, setCollectorNote] = useState('');
-
-  const { data: collectorStatus, refetch: refetchStatus } = useQuery({
-    queryKey: ['collector-status'],
-    queryFn: fetchCollectorStatus,
-    staleTime: 30000,
-    retry: 0,
-  });
-
-  const { data: collectorPreview, refetch: refetchPreview } = useQuery({
-    queryKey: ['collector-preview'],
-    queryFn: () => fetchCollectorPreview(10),
-    staleTime: 30000,
-    retry: 0,
-  });
-
-  const handleCollectorAction = async (mode) => {
-    setCollectorBusy(mode);
-    setCollectorNote('');
-    try {
-      if (mode === 'run') {
-        const res = await triggerCollectorPost('/collector/run');
-        setCollectorNote(`Snapshot saved (+${res.summary?.observationsInserted ?? 0} obs, +${res.summary?.forecastsInserted ?? 0} forecasts)`);
-      } else {
-        const res = await triggerCollectorPost('/collector/backfill', { days: 30 });
-        setCollectorNote(`Backfilled 30 days (+${res.summary?.insertedObservations ?? 0} hourly rows)`);
-      }
-      await Promise.all([refetchStatus(), refetchPreview()]);
-    } catch (err) {
-      setCollectorNote(err.message);
-    } finally {
-      setCollectorBusy(null);
-    }
-  };
-
-  const previewRows = collectorPreview?.rows || [];
-
   return (
     <div className="max-w-4xl mx-auto px-4 lg:px-6 pt-5 pb-12 flex flex-col gap-5">
       <div>
@@ -118,7 +73,7 @@ export default function SettingsView() {
           Settings & preferences
         </h1>
         <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Configure measurement units, saved stations, and telemetry sources. Contrast adapts automatically to live sky conditions.
+          Choose measurement units and manage saved locations. Contrast adapts automatically to live sky conditions.
         </p>
       </div>
 
@@ -218,125 +173,6 @@ export default function SettingsView() {
                 </button>
               </div>
             ))}
-          </div>
-        )}
-        </section>
-      </LiquidGlass>
-
-      {/* ML Dataset & Collector */}
-      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
-        <section className="desk-panel p-5 flex flex-col gap-4" aria-label="Collected dataset">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <LuDatabase size={16} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-            <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Weather dataset
-            </h2>
-          </div>
-          <span className="text-xs tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-            {collectorStatus ? `${collectorStatus.dbSizeKB} KB local SQLite` : 'Connecting…'}
-          </span>
-        </div>
-
-        {/* Summary Counters */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {[
-            { label: 'Tracked cities', value: collectorStatus?.locationsCount ?? '--' },
-            { label: 'Observations', value: collectorStatus?.observationsCount ?? '--' },
-            { label: 'Forecast horizons', value: collectorStatus?.forecastsCount ?? '--' },
-            { label: 'Labeled pairs', value: collectorStatus?.labeledTrainingPairs ?? '--' },
-          ].map((stat) => (
-            <div key={stat.label} className="desk-subpanel p-3 flex flex-col gap-0.5">
-              <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{stat.label}</span>
-              <span className="text-base font-semibold tabular-nums" style={{ color: 'var(--text-primary)' }}>
-                {stat.value}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={collectorBusy !== null}
-            onClick={() => handleCollectorAction('run')}
-            className="topnav-btn text-xs"
-            style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent-border)', color: 'var(--accent)' }}
-          >
-            <LuRefreshCw size={13} className={collectorBusy === 'run' ? 'animate-spin' : ''} aria-hidden="true" />
-            <span>{collectorBusy === 'run' ? 'Collecting…' : 'Collect snapshot'}</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={collectorBusy !== null}
-            onClick={() => handleCollectorAction('backfill')}
-            className="topnav-btn text-xs"
-            style={{ borderColor: 'var(--border-hairline)' }}
-          >
-            <LuHistory size={13} aria-hidden="true" />
-            <span>{collectorBusy === 'backfill' ? 'Backfilling 30d…' : 'Backfill 30d history'}</span>
-          </button>
-
-          <a
-            href={`${API_BASE_URL}/collector/export?dataset=observations&format=csv`}
-            className="topnav-btn text-xs no-underline"
-            style={{ borderColor: 'var(--border-hairline)' }}
-          >
-            <LuDownload size={13} aria-hidden="true" />
-            <span>Observations CSV</span>
-          </a>
-
-          <a
-            href={`${API_BASE_URL}/collector/export?dataset=training&format=csv`}
-            className="topnav-btn text-xs no-underline"
-            style={{ borderColor: 'var(--border-hairline)' }}
-          >
-            <LuDownload size={13} aria-hidden="true" />
-            <span>Training Pairs CSV</span>
-          </a>
-        </div>
-
-        {collectorNote && (
-          <div className="text-xs" style={{ color: 'var(--accent)' }}>
-            {collectorNote}
-          </div>
-        )}
-
-        {/* Recent Observations Preview */}
-        {previewRows.length > 0 && (
-          <div className="overflow-x-auto border rounded-xl" style={{ borderColor: 'var(--border-hairline)' }}>
-            <table className="w-full text-left border-collapse text-xs tabular-nums">
-              <thead>
-                <tr style={{ backgroundColor: 'var(--bg-surface-2)', color: 'var(--text-tertiary)' }}>
-                  <th className="py-2 px-3 font-medium">City</th>
-                  <th className="py-2 px-3 font-medium">Temp</th>
-                  <th className="py-2 px-3 font-medium">RH</th>
-                  <th className="py-2 px-3 font-medium">Pressure</th>
-                  <th className="py-2 px-3 font-medium">Wind</th>
-                  <th className="py-2 px-3 font-medium">AQI</th>
-                  <th className="py-2 px-3 font-medium">Observed (UTC)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {previewRows.map((row) => (
-                  <tr
-                    key={`${row.location_id}-${row.observed_epoch}`}
-                    className="border-t"
-                    style={{ borderColor: 'var(--separator-light)', color: 'var(--text-secondary)' }}
-                  >
-                    <td className="py-2 px-3 font-medium" style={{ color: 'var(--text-primary)' }}>{row.city}</td>
-                    <td className="py-2 px-3">{row.temp_c != null ? `${row.temp_c}°C` : '--'}</td>
-                    <td className="py-2 px-3">{row.humidity_pct != null ? `${Math.round(row.humidity_pct)}%` : '--'}</td>
-                    <td className="py-2 px-3">{row.pressure_msl_hpa != null ? `${row.pressure_msl_hpa} hPa` : '--'}</td>
-                    <td className="py-2 px-3">{row.wind_speed_kmh != null ? `${row.wind_speed_kmh} km/h` : '--'}</td>
-                    <td className="py-2 px-3">{row.us_aqi != null ? Math.round(row.us_aqi) : '--'}</td>
-                    <td className="py-2 px-3">{String(row.observed_at || '').slice(0, 16).replace('T', ' ')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         )}
         </section>

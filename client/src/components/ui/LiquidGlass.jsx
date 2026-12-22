@@ -1,5 +1,7 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 
+import { useLightweightEffects } from '../../hooks/useLightweightEffects';
+
 const MAX_CACHE_ENTRIES = 36;
 const RESIZE_DEBOUNCE_MS = 100;
 const BASE_RIM_WIDTH = 6;
@@ -127,14 +129,16 @@ const LiquidGlass = memo(function LiquidGlass({
   className = "",
   style = {},
 }) {
+  const lightweight = useLightweightEffects();
   const ref = useRef(null);
   const id = "lg" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [dpr, setDpr] = useState(getDevicePixelRatioCapped);
-  const [isNearViewport, setIsNearViewport] = useState(true);
+  const [isNearViewport, setIsNearViewport] = useState(() => typeof IntersectionObserver === "undefined");
   const [maps, setMaps] = useState(null);
 
   useEffect(() => {
+    if (lightweight) return;
     const el = ref.current;
     if (!el) return undefined;
 
@@ -177,34 +181,34 @@ const LiquidGlass = memo(function LiquidGlass({
       window.removeEventListener("resize", scheduleMeasure);
       if (io) io.disconnect();
     };
-  }, []);
+  }, [lightweight]);
 
   useEffect(() => {
-    if (isNearViewport && size.w && size.h) {
+    if (!lightweight && isNearViewport && size.w && size.h) {
       setMaps(buildMaps(size.w, size.h, radius, bezel, dpr));
     }
-  }, [isNearViewport, size.w, size.h, radius, bezel, dpr]);
+  }, [lightweight, isNearViewport, size.w, size.h, radius, bezel, dpr]);
 
   const effectiveBlur = Math.min(0.8, Math.max(0.5, blur));
-  const bf = isNearViewport
+  const bf = lightweight ? undefined : isNearViewport
     ? `url(#${id}) saturate(1.5) brightness(1.02)`
     : "blur(10px) saturate(1.5) brightness(1.02)";
 
   return (
     <div
       ref={ref}
-      className={className}
+      className={lightweight ? "mobile-glass " + className : className}
       style={{
         position: "relative",
         borderRadius: radius,
-        background: "var(--lg-tint, rgba(255,255,255,0.08))",
+        background: lightweight ? undefined : "var(--lg-tint, rgba(255,255,255,0.08))",
         backdropFilter: bf,
         WebkitBackdropFilter: bf,
-        boxShadow: "0 12px 32px rgba(0,0,0,.22)",
+        boxShadow: lightweight ? undefined : "0 12px 32px rgba(0,0,0,.22)",
         ...style,
       }}
     >
-      {isNearViewport && (
+      {!lightweight && isNearViewport && (
         <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
           <filter
             id={id}
@@ -238,7 +242,7 @@ const LiquidGlass = memo(function LiquidGlass({
           </filter>
         </svg>
       )}
-      {maps && (
+      {!lightweight && maps && (
         <div
           style={{
             position: "absolute",

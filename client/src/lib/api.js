@@ -149,10 +149,6 @@ export async function warmMapTiles(lat, lon) {
   return fetchAPI('/map/warm', { lat, lon });
 }
 
-export async function fetchCollectorStatus() {
-  return fetchAPI('/collector/status');
-}
-
 export async function fetchModelMetadata(signal) {
   return fetchAPI('/intelligence/model', {}, signal);
 }
@@ -191,22 +187,6 @@ export async function fetchIntelligence(lat, lon, countryCode = '', signal) {
     if (signal?.aborted) throw err;
   }
   return result;
-}
-
-export async function fetchCollectorPreview(limit = 12) {
-  return fetchAPI('/collector/preview', { limit });
-}
-
-export async function triggerCollectorPost(path, body = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    throw new Error(`Request failed (${response.status})`);
-  }
-  return response.json();
 }
 
 export async function fetchAssistantStatus(signal) {

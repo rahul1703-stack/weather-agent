@@ -7,6 +7,8 @@
 
 import { memo, useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 
+import { useLightweightEffects } from '../../hooks/useLightweightEffects';
+
 const PAD = 14; // canvas bleed around the pill, for shadows and ripples
 
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
@@ -177,6 +179,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
   className,
   style,
 }) {
+  const lightweight = useLightweightEffects();
   const [inner, setInner] = useState(defaultActive);
   const current = Math.max(0, Math.min(items.length - 1, active ?? inner));
   const navRef = useRef(null);
@@ -413,6 +416,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
     const canvas = canvasRef.current;
     if (!nav || !canvas) return undefined;
     const s = st.current;
+    // The fixed mobile bar uses the existing CSS pill instead of a WebGL surface.
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     let inView = true;
     let measureRaf = 0;
@@ -445,7 +449,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
     }
     function init() {
       try {
-        s.glc = initGL(canvas);
+        s.glc = lightweight ? null : initGL(canvas);
       } catch {
         s.glc = null;
       }
@@ -460,7 +464,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
     }
     function preference() {
       s.reduce = media.matches;
-      setRefract(!s.reduce && supportsRefraction());
+      setRefract(!lightweight && !s.reduce && supportsRefraction());
       measure(false);
     }
     function scheduleMeasure() {
@@ -502,7 +506,7 @@ const LiquidGlassNavbar = memo(function LiquidGlassNavbar({
       void audio.current?.close();
       audio.current = null;
     };
-  }, [draw, measure, step, items.length]);
+  }, [draw, measure, step, items.length, lightweight]);
 
   useLayoutEffect(() => {
     activeRef.current = current;

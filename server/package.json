@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
+    "collector": "node scripts/collector.js",
     "collect": "node scripts/collectOnce.js",
     "backfill": "node scripts/backfillHistory.js"
   },

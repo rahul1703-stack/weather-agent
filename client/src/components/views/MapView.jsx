@@ -239,10 +239,28 @@ export default function MapView({ weather, hazardData, units }) {
 
   useEffect(() => {
     if (!isPlaying || activeLayer !== 'radar' || radarFrames.length < 2) return undefined;
-    const id = window.setInterval(() => {
-      setRadarIndex((idx) => (idx + 1) % radarFrames.length);
-    }, 850);
-    return () => window.clearInterval(id);
+    let timer;
+    let visible = true;
+    const syncPlayback = () => {
+      window.clearInterval(timer);
+      if (visible && !document.hidden) {
+        timer = window.setInterval(() => {
+          setRadarIndex((idx) => (idx + 1) % radarFrames.length);
+        }, 850);
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
+    });
+    if (mapContainerRef.current) observer.observe(mapContainerRef.current);
+    document.addEventListener('visibilitychange', syncPlayback);
+    syncPlayback();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', syncPlayback);
+      window.clearInterval(timer);
+    };
   }, [isPlaying, activeLayer, radarFrames.length]);
 
   // Initialize Leaflet map once

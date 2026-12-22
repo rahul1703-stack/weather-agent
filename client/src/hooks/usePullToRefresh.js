@@ -78,6 +78,7 @@ export function usePullToRefresh(onRefresh, { threshold = DEFAULT_THRESHOLD, dis
     if (disabled) return undefined;
 
     const resetGesture = () => {
+      window.removeEventListener('touchmove', handleTouchMove);
       gestureRef.current.active = false;
       gestureRef.current.lockedVertical = false;
       gestureRef.current.hasHapticTicked = false;
@@ -128,6 +129,10 @@ export function usePullToRefresh(onRefresh, { threshold = DEFAULT_THRESHOLD, dis
       const dy = y - g.startY;
 
       if (!g.lockedVertical) {
+        if (dy < -8) {
+          resetGesture();
+          return;
+        }
         if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
           resetGesture();
           return;
@@ -170,6 +175,10 @@ export function usePullToRefresh(onRefresh, { threshold = DEFAULT_THRESHOLD, dis
     const handleTouchStart = (e) => {
       if (e.touches.length !== 1) return;
       startGesture(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      // Only a pull starting at the top needs a scroll-blocking listener.
+      if (gestureRef.current.active) {
+        window.addEventListener('touchmove', handleTouchMove, { passive: false });
+      }
     };
 
     const handleTouchMove = (e) => {
@@ -190,7 +199,6 @@ export function usePullToRefresh(onRefresh, { threshold = DEFAULT_THRESHOLD, dis
     };
 
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: false });
     window.addEventListener('touchend', finishPull, { passive: true });
     window.addEventListener('touchcancel', finishPull, { passive: true });
 
@@ -201,7 +209,7 @@ export function usePullToRefresh(onRefresh, { threshold = DEFAULT_THRESHOLD, dis
 
     return () => {
       window.removeEventListener('touchstart', handleTouchStart);
-      window.removeEventListener('touchmove', handleTouchMove);
+      resetGesture();
       window.removeEventListener('touchend', finishPull);
       window.removeEventListener('touchcancel', finishPull);
 
