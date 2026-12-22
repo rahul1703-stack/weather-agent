@@ -115,6 +115,28 @@ const useAppStore = create((set, get) => ({
   // Saved Locations Drawer UI state
   isLocationsOpen: false,
   setLocationsOpen: (open) => set({ isLocationsOpen: open }),
+
+  // Phase 9 Generative AI Assistant UI state
+  isAssistantOpen: false,
+  assistantMode: 'live',
+  assistantSimulation: null,
+  assistantLanguage: loadFromStorage('assistantLanguage', 'en'),
+  assistantProfile: loadFromStorage('assistantProfile', 'general'),
+  openAssistant: (mode = 'live', simulation = null) =>
+    set({
+      isAssistantOpen: true,
+      assistantMode: mode === 'simulation' && simulation ? 'simulation' : 'live',
+      assistantSimulation: simulation || null,
+    }),
+  closeAssistant: () => set({ isAssistantOpen: false }),
+  setAssistantLanguage: (assistantLanguage) => {
+    set({ assistantLanguage });
+    saveToStorage('assistantLanguage', assistantLanguage);
+  },
+  setAssistantProfile: (assistantProfile) => {
+    set({ assistantProfile });
+    saveToStorage('assistantProfile', assistantProfile);
+  },
 }));
 
 export default useAppStore;

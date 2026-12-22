@@ -1,5 +1,6 @@
 import { lazy, Suspense, useLayoutEffect } from 'react';
-import { LuRadio, LuShieldAlert } from 'react-icons/lu';
+import { LuRadio, LuShieldAlert, LuSparkles } from 'react-icons/lu';
+import useAppStore from '../../stores/appStore';
 import { useIntelligence } from '../../hooks/useIntelligence';
 import { useModelMetadata } from '../../hooks/useModelMetadata';
 import ErrorBoundary from '../common/ErrorBoundary';
@@ -130,6 +131,7 @@ function IntelligenceOverview({ location, hazardData, hybrid, regional, modelMet
 }
 
 export default function HazardView({ simulator, setActiveView, location, hazardData, accuWeather, onOpenExplore, ...feedProps }) {
+  const openAssistant = useAppStore((s) => s.openAssistant);
   useLayoutEffect(() => {
     window.scrollTo({ top: 0 });
   }, [simulator]);
@@ -150,9 +152,26 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
           <LuShieldAlert size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
           <span>{simulator ? 'Disaster simulator' : `Intelligence dashboard · ${location.name}`}</span>
         </h1>
-        <button type="button" className="sg-tab" onClick={() => setActiveView(simulator ? 'intelligence' : 'simulator')}>
-          {simulator ? 'Back to intelligence' : 'Open simulator'}
-        </button>
+        <div className="flex items-center gap-2">
+          {!simulator && (
+            <button
+              type="button"
+              className="topnav-btn text-xs"
+              onClick={() => openAssistant('live')}
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                borderColor: 'var(--accent-border)',
+                color: 'var(--accent)',
+              }}
+            >
+              <LuSparkles size={13} aria-hidden="true" />
+              <span>Ask AI</span>
+            </button>
+          )}
+          <button type="button" className="sg-tab" onClick={() => setActiveView(simulator ? 'intelligence' : 'simulator')}>
+            {simulator ? 'Back to intelligence' : 'Open simulator'}
+          </button>
+        </div>
       </header>
 
       {simulator ? (

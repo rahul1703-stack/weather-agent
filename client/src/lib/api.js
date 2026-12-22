@@ -177,5 +177,23 @@ export async function triggerCollectorPost(path, body = {}) {
   return response.json();
 }
 
+export async function fetchAssistantStatus(signal) {
+  return fetchAPI('/assistant/status', {}, signal);
+}
+
+export async function sendAssistantMessage(payload, signal) {
+  const response = await fetch(`${API_BASE_URL}/assistant/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal,
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: `Request failed (${response.status})` }));
+    throw new Error(error.error || `Request failed (${response.status})`);
+  }
+  return response.json();
+}
+
 
 

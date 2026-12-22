@@ -12,6 +12,7 @@ import accuWeatherRouter from './routes/accuWeather.js';
 import mapRouter from './routes/map.js';
 import collectorRouter from './routes/collector.js';
 import intelligenceRouter from './routes/intelligence.js';
+import assistantRouter from './routes/assistant.js';
 import { startDataCollector } from './services/dataCollector.js';
 import { startMlService } from './services/mlLauncher.js';
 
@@ -48,7 +49,7 @@ app.use(
 import { createCompressionMiddleware } from './middleware/compression.js';
 
 app.use(createCompressionMiddleware());
-app.use(express.json({ limit: '16kb' }));
+app.use(express.json({ limit: '32kb' }));
 
 // Rate limiting with headroom for map tile bursts
 app.use(createRateLimiter({ windowMs: 900000, maxRequests: 1500 }));
@@ -63,6 +64,7 @@ app.use('/api/accuweather', accuWeatherRouter);
 app.use('/api/map', mapRouter);
 app.use('/api/collector', collectorRouter);
 app.use('/api/intelligence', intelligenceRouter);
+app.use('/api/assistant', assistantRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {

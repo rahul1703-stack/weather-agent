@@ -109,7 +109,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
         className="relative z-10 w-full max-w-sm h-full overflow-hidden"
         style={{ height: '100%' }}
       >
-        <aside className="w-full h-full flex flex-col">
+        <aside className="w-full h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden">
         <div
           className="px-5 py-4 flex items-center justify-between border-b"
           style={{ borderColor: 'var(--border-hairline)' }}

@@ -21,6 +21,7 @@ import HorizonBackdrop from './components/layout/HorizonBackdrop';
 import LiquidGlass from './components/ui/LiquidGlass';
 import TopNav from './components/layout/TopNav';
 const LocationsDrawer = lazy(() => import('./components/layout/LocationsDrawer'));
+const DisasterAssistant = lazy(() => import('./components/assistant/DisasterAssistant'));
 import ForecastDesk from './components/views/ForecastDesk';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { DashboardSkeleton } from './components/ui/SkeletonLoader';
@@ -40,6 +41,7 @@ function App() {
   const setActiveView = useAppStore((s) => s.setActiveView);
   const isLocationsOpen = useAppStore((s) => s.isLocationsOpen);
   const setLocationsOpen = useAppStore((s) => s.setLocationsOpen);
+  const isAssistantOpen = useAppStore((s) => s.isAssistantOpen);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
   const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
   const skyTimeMinutes = useAppStore((s) => s.skyTimeMinutes);
@@ -335,6 +337,12 @@ function App() {
         {isLocationsOpen && (
           <Suspense fallback={null}>
             <LocationsDrawer isOpen={isLocationsOpen} onClose={handleCloseDrawer} />
+          </Suspense>
+        )}
+
+        {isAssistantOpen && (
+          <Suspense fallback={null}>
+            <DisasterAssistant weather={weather} hazardData={hazardData} />
           </Suspense>
         )}
 
