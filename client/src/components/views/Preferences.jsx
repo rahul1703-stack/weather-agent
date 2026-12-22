@@ -4,7 +4,7 @@ import { LANGUAGES, PROFILES } from '../../utils/assistantOptions';
 import { useModelMetadata } from '../../hooks/useModelMetadata';
 import useAppStore from '../../stores/appStore';
 import LiquidGlass from '../ui/LiquidGlass';
-import { version } from '../../../../package.json';
+import { APP_VERSION } from '../../config';
 
 function Group({ title, icon: Icon, children }) {
   return (
@@ -86,7 +86,7 @@ export default function Preferences({ hazards }) {
       </div> : <button onClick={() => setConfirm(true)}>Reset all preferences</button>}
     </Group>
     <Group title="About SkyGuard" icon={LuInfo}>
-      <div className="preference">Version <span>{version}</span></div>
+      <div className="preference">Version <span>{APP_VERSION}</span></div>
       <details>
         <summary>Data providers and availability</summary>
         <p>Weather from Open-Meteo and AccuWeather. Historical estimates from ECMWF ERA5. Maps from OpenStreetMap, RainViewer and OpenWeatherMap.</p>

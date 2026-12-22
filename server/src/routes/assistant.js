@@ -59,6 +59,8 @@ router.post('/chat', async (req, res) => {
       history: body.history,
       userProfile: body.userProfile || 'general',
       mode,
+      viewContext: typeof body.viewContext === 'string' ? body.viewContext : 'dashboard',
+      savedLocations: Array.isArray(body.savedLocations) ? body.savedLocations : [],
       location: {
         name: body.locationName || (hasCoords ? 'Selected coordinates' : 'Simulation sandbox'),
         country_code: countryCode,

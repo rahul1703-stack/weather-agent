@@ -254,7 +254,15 @@ const LiquidGlass = memo(function LiquidGlass({
           }}
         />
       )}
-      <div style={{ position: "relative", isolation: "isolate" }}>{children}</div>
+      <div
+        style={{
+          position: "relative",
+          isolation: "isolate",
+          ...(style?.height === "100%" ? { height: "100%" } : null),
+        }}
+      >
+        {children}
+      </div>
     </div>
   );
 });

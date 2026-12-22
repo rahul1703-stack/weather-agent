@@ -152,13 +152,32 @@ const useAppStore = create((set, get) => ({
   isAssistantOpen: false,
   assistantMode: 'live',
   assistantSimulation: null,
+  liveSimulationSnapshot: null,
   assistantLanguage: loadFromStorage('assistantLanguage', 'en'),
   assistantProfile: loadFromStorage('assistantProfile', 'general'),
+  setLiveSimulationSnapshot: (liveSimulationSnapshot) =>
+    set((state) => ({
+      liveSimulationSnapshot,
+      assistantSimulation:
+        state.isAssistantOpen && state.assistantMode === 'simulation'
+          ? liveSimulationSnapshot
+          : state.assistantSimulation,
+    })),
   openAssistant: (mode = 'live', simulation = null) =>
     set({
       isAssistantOpen: true,
       assistantMode: mode === 'simulation' && simulation ? 'simulation' : 'live',
       assistantSimulation: simulation || null,
+    }),
+  openAssistantForCurrentView: () =>
+    set((state) => {
+      const simSnap = state.liveSimulationSnapshot;
+      const isSimView = state.activeView === 'simulator' && Boolean(simSnap);
+      return {
+        isAssistantOpen: true,
+        assistantMode: isSimView ? 'simulation' : 'live',
+        assistantSimulation: isSimView ? simSnap : state.liveSimulationSnapshot,
+      };
     }),
   closeAssistant: () => set({ isAssistantOpen: false }),
   setAssistantLanguage: (assistantLanguage) => {

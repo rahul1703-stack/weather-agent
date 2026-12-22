@@ -11,7 +11,6 @@ import {
   LuSettings,
   LuShieldAlert,
   LuSlidersHorizontal,
-  LuSparkles,
   LuX,
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
@@ -24,7 +23,6 @@ function TopNav({ onRefresh, onLocateGPS, isRefreshing = false }) {
   const toggleUnits = useAppStore((s) => s.toggleUnits);
   const setLocation = useAppStore((s) => s.setLocation);
   const savedCount = useAppStore((s) => s.savedLocations.length);
-  const openAssistant = useAppStore((s) => s.openAssistant);
 
   const recent = useAppStore(s => s.recent);
   const { query, setQuery, results: matches, loading, error, clear } = useLocationSearch();
@@ -291,15 +289,6 @@ function TopNav({ onRefresh, onLocateGPS, isRefreshing = false }) {
               className={isRefreshing ? 'animate-spin' : ''}
               aria-hidden="true"
             />
-          </button>
-          <button
-            type="button"
-            onClick={() => openAssistant('live')}
-            title="Ask AI assistant"
-            aria-label="Ask AI assistant"
-            className="sg-action-btn"
-          >
-            <LuSparkles size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
           <button
             type="button"

@@ -71,17 +71,17 @@ export default function SavedView() {
         <section className="flex flex-col gap-5 p-4 sm:p-5">
           {/* Active location card */}
           <div className="desk-subpanel p-3.5 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
+            <button type="button" className="min-w-0 text-left cursor-pointer" onClick={() => setActiveView('dashboard')}>
+              <span className="block text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
                 Active forecast
-              </p>
-              <p className="text-sm font-semibold truncate mt-0.5" style={{ color: 'var(--text-primary)' }}>
+              </span>
+              <span className="block text-sm font-semibold truncate mt-0.5" style={{ color: 'var(--text-primary)' }}>
                 {location?.name || 'Current location'}
-              </p>
-              <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
+              </span>
+              <span className="block text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
                 {[location?.admin1, location?.country].filter(Boolean).join(', ')}
-              </p>
-            </div>
+              </span>
+            </button>
             <button
               type="button"
               aria-label="Save current location" onClick={handleSaveCurrent}

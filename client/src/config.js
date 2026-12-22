@@ -4,6 +4,7 @@
  */
 
 export const APP_NAME = 'SkyGuard';
+export const APP_VERSION = '1.0.0';
 export const APP_TAGLINE = 'Weather and hazards';
 
 // In development, Vite proxy handles /api/* routes to the backend.

@@ -22,6 +22,7 @@ import LiquidGlass from './components/ui/LiquidGlass';
 import TopNav from './components/layout/TopNav';
 const SavedView = lazy(() => import('./components/views/SavedView'));
 const DisasterAssistant = lazy(() => import('./components/assistant/DisasterAssistant'));
+import FloatingAiButton from './components/assistant/FloatingAiButton';
 import ForecastDesk from './components/views/ForecastDesk';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { DashboardSkeleton } from './components/ui/SkeletonLoader';
@@ -350,8 +351,10 @@ function App() {
           </Suspense>
         )}
 
+        <FloatingAiButton weather={weather} hazardData={hazardData} />
+
         <WeatherChangeBriefStack
-          briefs={activeView === 'settings' ? [] : briefs}
+          briefs={activeView === 'settings' || isAssistantOpen ? [] : briefs}
           onDismiss={dismissBrief}
           onDismissTop={dismissTopBrief}
           onAction={handleBriefAction}

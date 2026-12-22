@@ -137,6 +137,8 @@ export function buildGroundingContext({
   simulation = null,
   userProfile = 'general',
   mode = 'live',
+  viewContext = 'dashboard',
+  savedLocations = [],
 } = {}) {
   const current = weather?.current || {};
   const hybrid = assessment?.hybrid || {};
@@ -152,7 +154,11 @@ export function buildGroundingContext({
 
   const context = {
     mode: mode === 'simulation' && simulation ? 'simulation' : 'live',
+    activeScreen: String(viewContext || 'dashboard'),
     userProfile: sanitizeProfile(userProfile),
+    savedStations: Array.isArray(savedLocations)
+      ? savedLocations.slice(0, 6).map((s) => (typeof s === 'string' ? s : s?.name)).filter(Boolean)
+      : [],
     location: {
       name: location.name || regional.profile?.name || 'Selected coordinates',
       countryCode: location.country_code || location.countryCode || '',
@@ -352,6 +358,8 @@ export async function generateAssistantReply({
   history = [],
   userProfile = 'general',
   mode = 'live',
+  viewContext = 'dashboard',
+  savedLocations = [],
   location = {},
   weather = null,
   assessment = null,
@@ -368,6 +376,8 @@ export async function generateAssistantReply({
     simulation,
     userProfile: profile.id,
     mode,
+    viewContext,
+    savedLocations,
   });
 
   const groqKey = apiKeys?.groq?.trim();

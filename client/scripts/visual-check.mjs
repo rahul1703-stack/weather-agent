@@ -281,6 +281,16 @@ async function run() {
     if (await client.eval("!!document.querySelector('[role=combobox], [role=dialog]')")) throw new Error('Saved should be a standalone page');
     await click('[aria-label="Save current location"]');
     await capture('saved');
+    await click('.sg-nav button:nth-child(2)');
+    await click('[role=combobox]');
+    await client.eval("document.querySelector('[role=combobox]').focus()");
+    await client.send('Input.insertText', { text: 'Chennai' });
+    await client.waitFor("document.querySelector('[role=option]')?.innerText.includes('Chennai')");
+    await click('[role=option]');
+    await client.waitFor("document.querySelector('main')?.innerText.includes('Chennai')");
+    await click('[aria-label="Saved locations"]');
+    await click('[aria-label="Save current location"]');
+    await client.waitFor("document.querySelector('[aria-label=\"Open forecast for Chennai\"]')");
     await click('.sg-nav button:nth-child(3)');
     await client.waitFor("document.querySelector('[aria-label=\"Weather overlay layer\"]')");
     await capture('map');
@@ -317,8 +327,9 @@ async function run() {
     await click('[data-tab="Saved"]');
     await client.waitFor("document.querySelector('main h1')?.innerText.includes('Saved locations')");
     await capture('saved-small');
-    await click('[aria-label^="Open forecast for"]');
+    await click('[aria-label="Open forecast for New Delhi"]');
     await client.waitFor("document.querySelector('[role=combobox]') && document.body.innerText.includes('Hourly timeline')");
+    await client.waitFor("document.querySelector('main')?.innerText.includes('New Delhi')");
     if (client.exceptions.length) throw new Error(client.exceptions.join(' '));
     console.log(JSON.stringify({checks, summary, out:args.out, consoleErrors:client.consoleErrors.length}));
   } finally {

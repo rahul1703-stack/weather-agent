@@ -6,7 +6,6 @@ import {
   LuLoaderCircle,
   LuRotateCcw,
   LuSend,
-  LuShieldCheck,
   LuSparkles,
   LuUserCheck,
   LuX,
@@ -15,20 +14,64 @@ import useAppStore from '../../stores/appStore';
 import { fetchAssistantStatus, sendAssistantMessage } from '../../lib/api';
 import LiquidGlass from '../ui/LiquidGlass';
 
-import { LANGUAGES, PROFILES } from '../../utils/assistantOptions';
-
-const LIVE_PROMPTS = [
-  'Why is the current risk level what it is?',
-  'What personalized precautions should I take today?',
-  'Explain the 6-hour ML rainfall probability and anomalies.',
-  'Are there official advisories vs. model estimates here?',
+const LANGUAGES = [
+  { code: 'en', label: 'English' },
+  { code: 'hi', label: 'हिन्दी (Hindi)' },
+  { code: 'ml', label: 'മലയാളം (Malayalam)' },
+  { code: 'ta', label: 'தமிழ் (Tamil)' },
+  { code: 'bn', label: 'বাংলা (Bengali)' },
+  { code: 'es', label: 'Español (Spanish)' },
 ];
 
-const SIM_PROMPTS = [
-  'Explain why the 4 climate regions react differently in this simulation.',
-  'How does concentrated vs. uniform rainfall change flood impact here?',
-  'What safety steps matter most under these simulated conditions?',
+const PROFILES = [
+  { id: 'general', label: 'General resident' },
+  { id: 'commuter', label: 'Daily commuter' },
+  { id: 'outdoor', label: 'Outdoor worker' },
+  { id: 'heat_sensitive', label: 'Elderly / heat-sensitive' },
+  { id: 'coastal_resident', label: 'Coastal / low-lying' },
 ];
+
+const VIEW_PROMPTS = {
+  dashboard: [
+    'Will today’s weather affect outdoor travel?',
+    'Summarize temp, wind & rain chance right now.',
+    'Any personalized precautions for my schedule?',
+  ],
+  intelligence: [
+    'Why is the current risk level what it is?',
+    'Explain the 6-hour ML rainfall probability.',
+    'Compare official advisories vs model estimates.',
+  ],
+  explore: [
+    'Summarize nearby reported hazards on this map.',
+    'How do the 4 climate pilot zones compare?',
+    'Are any monitored stations elevated right now?',
+  ],
+  saved: [
+    'Which saved location needs the most attention?',
+    'Compare rain and heat risk across pinned cities.',
+    'Give quick safety prep for my active city.',
+  ],
+  simulator: [
+    'Explain why the 4 climate regions react differently.',
+    'How does concentrated vs. uniform rainfall change impact?',
+    'What safety steps matter most in this simulation?',
+  ],
+  settings: [
+    'How does SkyGuard score hazards vs official alerts?',
+    'Explain how India-v2 ML & fallbacks work.',
+    'What quick precautions fit my active location?',
+  ],
+};
+
+const VIEW_NAMES = {
+  dashboard: 'Forecast',
+  intelligence: 'Intelligence',
+  explore: 'Map',
+  saved: 'Saved',
+  simulator: 'Simulator',
+  settings: 'Settings',
+};
 
 function renderFormattedText(text) {
   return String(text || '')
@@ -37,7 +80,7 @@ function renderFormattedText(text) {
       const cleanLine = line.replace(/^#{1,4}\s+/, '');
       const parts = cleanLine.split(/(\*\*[^*]+\*\*)/g);
       return (
-        <div key={lineIdx} className={cleanLine.trim() === '' ? 'h-2' : 'leading-relaxed'}>
+        <div key={lineIdx} className={cleanLine.trim() === '' ? 'h-1.5' : 'leading-relaxed'}>
           {parts.map((part, pIdx) =>
             part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
               <strong key={pIdx} style={{ color: 'var(--text-primary)' }}>
@@ -53,24 +96,32 @@ function renderFormattedText(text) {
 }
 
 /**
- * DisasterAssistant — Phase 9 Grounded Multilingual Disaster Intelligence Assistant.
- * Supports natural-language explanations, personalized safety actions, multi-language
- * output, and Phase 7 simulation walkthroughs strictly grounded in assessed telemetry.
+ * DisasterAssistant — Phase 9 Compact, Medium-Sized Context-Aware Floating Assistant.
+ * Anchored in the low-right corner cleanly above mobile navigation, grounded on live
+ * view data or active Phase 7 simulations without obscuring the screen on mobile.
  */
 export default function DisasterAssistant({ weather, hazardData }) {
   const isOpen = useAppStore((s) => s.isAssistantOpen);
   const closeAssistant = useAppStore((s) => s.closeAssistant);
+  const activeView = useAppStore((s) => s.activeView);
   const assistantMode = useAppStore((s) => s.assistantMode);
   const assistantSimulation = useAppStore((s) => s.assistantSimulation);
+  const liveSimulationSnapshot = useAppStore((s) => s.liveSimulationSnapshot);
+  const savedLocations = useAppStore((s) => s.savedLocations);
   const language = useAppStore((s) => s.assistantLanguage);
   const setLanguage = useAppStore((s) => s.setAssistantLanguage);
   const userProfile = useAppStore((s) => s.assistantProfile);
   const setUserProfile = useAppStore((s) => s.setAssistantProfile);
   const location = useAppStore((s) => s.location);
 
+  const activeSim =
+    activeView === 'simulator'
+      ? liveSimulationSnapshot || assistantSimulation
+      : assistantSimulation;
+
   const [modeOverride, setModeOverride] = useState(null);
   const effectiveMode =
-    modeOverride || (assistantMode === 'simulation' && assistantSimulation ? 'simulation' : 'live');
+    modeOverride || (assistantMode === 'simulation' && activeSim ? 'simulation' : 'live');
 
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -90,7 +141,7 @@ export default function DisasterAssistant({ weather, hazardData }) {
 
   useEffect(() => {
     setModeOverride(null);
-  }, [assistantMode, assistantSimulation]);
+  }, [assistantMode, activeView]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -107,10 +158,10 @@ export default function DisasterAssistant({ weather, hazardData }) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const quickPrompts = useMemo(
-    () => (effectiveMode === 'simulation' ? SIM_PROMPTS : LIVE_PROMPTS),
-    [effectiveMode]
-  );
+  const quickPrompts = useMemo(() => {
+    if (effectiveMode === 'simulation') return VIEW_PROMPTS.simulator;
+    return VIEW_PROMPTS[activeView] || VIEW_PROMPTS.dashboard;
+  }, [activeView, effectiveMode]);
 
   if (!isOpen) return null;
 
@@ -119,14 +170,18 @@ export default function DisasterAssistant({ weather, hazardData }) {
       ? `${Math.round(hazardData.hybrid.sixHourRainfall.probability * 100)}%`
       : null;
 
+  const contextLabel =
+    effectiveMode === 'simulation'
+      ? `Sim · ${activeSim?.inputs?.rainfall24h ?? 0} mm (${activeSim?.inputs?.distribution || 'uniform'})`
+      : `${VIEW_NAMES[activeView] || 'Forecast'} · ${location?.name || 'Active'}`;
+
   const handleAsk = async (rawQuestion) => {
     const q = String(rawQuestion ?? input).trim();
     if (!q || isSending) return;
 
     setErrorMsg(null);
     setInput('');
-    const nextHistory = [...messages, { role: 'user', content: q, id: Date.now() }];
-    setMessages(nextHistory);
+    setMessages((prev) => [...prev, { role: 'user', content: q, id: Date.now() }]);
     setIsSending(true);
 
     abortRef.current?.abort();
@@ -140,11 +195,13 @@ export default function DisasterAssistant({ weather, hazardData }) {
           language,
           userProfile,
           mode: effectiveMode,
+          viewContext: activeView,
+          savedLocations: savedLocations.slice(0, 6).map((s) => s.name),
           lat: location?.latitude,
           lon: location?.longitude,
           country_code: location?.country_code || '',
           locationName: location?.name || '',
-          simulation: effectiveMode === 'simulation' ? assistantSimulation : undefined,
+          simulation: effectiveMode === 'simulation' ? activeSim : undefined,
           history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
         },
         controller.signal
@@ -172,315 +229,285 @@ export default function DisasterAssistant({ weather, hazardData }) {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="SkyGuard AI disaster assistant"
-      className="fixed inset-0 z-50 flex justify-end"
-    >
+    <>
+      {/* Transparent outside-tap dismiss overlay so background app remains clearly visible */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+        className="fixed inset-0 z-[104]"
         onClick={closeAssistant}
         aria-hidden="true"
       />
 
-      <LiquidGlass
-        radius={24}
-        bezel={26}
-        strength={48}
-        blur={0.8}
-        className="relative z-10 w-full max-w-md h-full overflow-hidden"
-        style={{ height: '100%' }}
+      <div
+        role="dialog"
+        aria-modal="false"
+        aria-label="SkyGuard AI disaster assistant"
+        className="ai-popover-anchor z-[105]"
       >
-        <aside className="w-full h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden">
-          {/* Header */}
-          <div
-            className="px-5 py-4 shrink-0 flex items-center justify-between gap-2 border-b"
-            style={{ borderColor: 'var(--border-hairline)' }}
+        <LiquidGlass
+          radius={22}
+          bezel={20}
+          strength={40}
+          blur={0.7}
+          className="w-full h-full overflow-hidden"
+          style={{ height: '100%' }}
+        >
+          <aside
+            className="w-full h-full flex flex-col overflow-hidden readable-overlay"
+            style={{
+              borderRadius: 'inherit',
+              background: 'color-mix(in srgb, var(--sg-menu) 96%, transparent)',
+            }}
           >
-            <div className="flex items-center gap-2 min-w-0">
-              <LuSparkles size={17} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-              <div className="min-w-0">
-                <h2 className="font-display text-base font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
-                  SkyGuard AI Assistant
-                </h2>
-                <p className="text-[11px] truncate" style={{ color: 'var(--text-tertiary)' }}>
-                  {statusData?.llmConfigured
-                    ? `Groq (${statusData.defaultModel}) · Grounded data`
-                    : 'Grounded deterministic assistant'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {messages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMessages([]);
-                    setErrorMsg(null);
-                  }}
-                  aria-label="Clear chat history"
-                  className="topnav-icon-btn"
-                  title="Clear chat"
-                >
-                  <LuRotateCcw size={15} />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={closeAssistant}
-                aria-label="Close AI assistant"
-                className="topnav-icon-btn"
-              >
-                <LuX size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* Grounding Context Bar + Controls */}
-          <div
-            className="px-5 py-3 shrink-0 border-b flex flex-col gap-2.5 text-xs"
-            style={{ borderColor: 'var(--separator-light)' }}
-          >
-            {assistantSimulation && (
-              <div className="segmented-group w-full" role="group" aria-label="Assistant grounding mode">
-                <button
-                  type="button"
-                  onClick={() => setModeOverride('live')}
-                  className={`segmented-item flex-1 ${effectiveMode === 'live' ? 'is-active' : ''}`}
-                >
-                  Live assessment
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setModeOverride('simulation')}
-                  className={`segmented-item flex-1 ${effectiveMode === 'simulation' ? 'is-active' : ''}`}
-                >
-                  Simulation breakdown
-                </button>
-              </div>
-            )}
-
-            {/* Verified Grounding Summary Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
-              {effectiveMode === 'simulation' ? (
-                <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border"
-                  style={{
-                    backgroundColor: 'var(--accent-soft)',
-                    borderColor: 'var(--accent-border)',
-                    color: 'var(--accent)',
-                  }}
-                >
-                  Hypothetical sim · {assistantSimulation?.inputs?.rainfall24h ?? 0} mm (
-                  {assistantSimulation?.inputs?.distribution || 'uniform'})
-                </span>
-              ) : (
-                <>
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border"
-                    style={{
-                      backgroundColor: 'var(--accent-soft)',
-                      borderColor: 'var(--accent-border)',
-                      color: 'var(--accent)',
-                    }}
-                  >
-                    <LuShieldCheck size={11} aria-hidden="true" />
-                    <span>
-                      {location?.name || 'Active'} ·{' '}
-                      {hazardData?.overallScore != null ? `${hazardData.overallScore}/100` : '--'}
-                    </span>
-                  </span>
-                  {weather?.current?.temperature_2m != null && (
+            {/* Compact Header */}
+            <div
+              className="px-3.5 py-2.5 shrink-0 flex items-center justify-between gap-2 border-b"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <LuSparkles size={15} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h2 className="font-display text-sm font-semibold truncate" style={{ color: 'var(--text-primary)' }}>
+                      SkyGuard AI
+                    </h2>
                     <span
-                      className="px-2 py-0.5 rounded-full border"
-                      style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
+                      className="px-1.5 py-0.5 rounded-full text-[10px] font-medium border truncate max-w-[140px]"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        borderColor: 'var(--accent-border)',
+                        color: 'var(--accent)',
+                      }}
                     >
-                      {Math.round(weather.current.temperature_2m)}°C
-                    </span>
-                  )}
-                  {rainPct && (
-                    <span
-                      className="px-2 py-0.5 rounded-full border"
-                      style={{ borderColor: 'var(--border-hairline)', color: 'var(--text-secondary)' }}
-                    >
-                      6h ML {rainPct}
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* Language & Personalization */}
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border" style={{ backgroundColor: 'var(--bg-surface-2)', borderColor: 'var(--border-hairline)' }}>
-                <LuLanguages size={13} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                <select
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  aria-label="Response language"
-                  className="w-full bg-transparent border-0 outline-none text-[11px]"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code} style={{ color: '#0f172a' }}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border" style={{ backgroundColor: 'var(--bg-surface-2)', borderColor: 'var(--border-hairline)' }}>
-                <LuUserCheck size={13} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                <select
-                  value={userProfile}
-                  onChange={(e) => setUserProfile(e.target.value)}
-                  aria-label="Preparedness profile"
-                  className="w-full bg-transparent border-0 outline-none text-[11px]"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {PROFILES.map((p) => (
-                    <option key={p.id} value={p.id} style={{ color: '#0f172a' }}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </div>
-
-          {/* Messages / Suggested Prompts */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 flex flex-col gap-3">
-            {messages.length === 0 ? (
-              <div className="flex flex-col gap-3">
-                <div className="desk-subpanel p-3.5 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  <div className="flex items-center gap-1.5 font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-                    <LuBot size={14} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                    <span>
-                      {effectiveMode === 'simulation'
-                        ? 'Ask about this disaster simulation'
-                        : 'Ask about local hazards & preparedness'}
+                      {contextLabel}
                     </span>
                   </div>
-                  Answers cite verified SkyGuard measurements, regional profiles, India-v2 ML probabilities, and official advisories—never invented alerts.
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-medium" style={{ color: 'var(--text-tertiary)' }}>
-                    Suggested questions
-                  </span>
-                  {quickPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => handleAsk(prompt)}
-                      className="desk-subpanel p-2.5 text-left text-xs cursor-pointer transition-colors hover:bg-[var(--pill-bg-hover)]"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
+                  <p className="text-[10px] truncate" style={{ color: 'var(--text-tertiary)' }}>
+                    {statusData?.llmConfigured
+                      ? `Groq (${statusData.defaultModel})${rainPct ? ` · ML ${rainPct}` : ''}`
+                      : `Grounded fallback${weather?.current?.temperature_2m != null ? ` · ${Math.round(weather.current.temperature_2m)}°C` : ''}`}
+                  </p>
                 </div>
               </div>
-            ) : (
-              messages.map((m) => (
+              <div className="flex items-center gap-1 shrink-0">
+                {messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessages([]);
+                      setErrorMsg(null);
+                    }}
+                    aria-label="Clear chat history"
+                    className="topnav-icon-btn !w-7 !h-7"
+                    title="Clear chat"
+                  >
+                    <LuRotateCcw size={13} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={closeAssistant}
+                  aria-label="Close AI assistant"
+                  className="topnav-icon-btn !w-7 !h-7"
+                >
+                  <LuX size={14} />
+                </button>
+              </div>
+            </div>
+
+            {/* Compact Context Switcher & Language/Profile */}
+            <div
+              className="px-3.5 py-2 shrink-0 border-b flex flex-col gap-2 text-[11px]"
+              style={{ borderColor: 'var(--separator-light)' }}
+            >
+              {activeSim && (
+                <div className="segmented-group w-full !p-0.5" role="group" aria-label="Assistant grounding mode">
+                  <button
+                    type="button"
+                    onClick={() => setModeOverride('live')}
+                    className={`segmented-item flex-1 !py-1 !text-[11px] ${effectiveMode === 'live' ? 'is-active' : ''}`}
+                  >
+                    Live ({location?.name || 'City'})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModeOverride('simulation')}
+                    className={`segmented-item flex-1 !py-1 !text-[11px] ${effectiveMode === 'simulation' ? 'is-active' : ''}`}
+                  >
+                    Simulation
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <label
+                  className="flex items-center gap-1.5 px-2 h-7 rounded-lg border"
+                  style={{ backgroundColor: 'var(--bg-surface-2)', borderColor: 'var(--border-hairline)' }}
+                >
+                  <LuLanguages size={12} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                  <select
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    aria-label="Response language"
+                    className="w-full bg-transparent border-0 outline-none text-[11px]"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code} style={{ color: '#0f172a' }}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label
+                  className="flex items-center gap-1.5 px-2 h-7 rounded-lg border"
+                  style={{ backgroundColor: 'var(--bg-surface-2)', borderColor: 'var(--border-hairline)' }}
+                >
+                  <LuUserCheck size={12} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                  <select
+                    value={userProfile}
+                    onChange={(e) => setUserProfile(e.target.value)}
+                    aria-label="Preparedness profile"
+                    className="w-full bg-transparent border-0 outline-none text-[11px]"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {PROFILES.map((p) => (
+                      <option key={p.id} value={p.id} style={{ color: '#0f172a' }}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            {/* Scrollable Messages */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-2.5 flex flex-col gap-2">
+              {messages.length === 0 ? (
+                <div className="flex flex-col gap-2">
+                  <div className="desk-subpanel p-2.5 text-[11px] leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="flex items-center gap-1.5 font-semibold mb-0.5" style={{ color: 'var(--text-primary)' }}>
+                      <LuBot size={13} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+                      <span>
+                        {effectiveMode === 'simulation'
+                          ? 'Grounded in your synthetic storm controls'
+                          : `Context: ${VIEW_NAMES[activeView] || 'Forecast'} (${location?.name || 'Local'})`}
+                      </span>
+                    </div>
+                    Cites verified SkyGuard metrics, India-v2 ML probabilities, and official advisories.
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    {quickPrompts.map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => handleAsk(prompt)}
+                        className="desk-subpanel px-2.5 py-2 text-left text-[11px] cursor-pointer transition-colors hover:bg-[var(--pill-bg-hover)]"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                messages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`rounded-xl px-3 py-2 text-xs leading-relaxed border ${
+                      m.role === 'user' ? 'ml-6' : 'mr-2'
+                    }`}
+                    style={{
+                      backgroundColor: m.role === 'user' ? 'var(--accent-soft)' : 'var(--bg-surface-2)',
+                      borderColor: m.role === 'user' ? 'var(--accent-border)' : 'var(--border-hairline)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <div className="space-y-1">{renderFormattedText(m.content)}</div>
+                    {m.role === 'assistant' && (
+                      <div
+                        className="mt-1.5 pt-1 border-t text-[10px] flex items-center justify-between gap-2"
+                        style={{ borderColor: 'var(--separator-light)', color: 'var(--text-tertiary)' }}
+                      >
+                        <span>{m.llmUsed ? `Groq · ${m.model}` : 'Grounded rule fallback'}</span>
+                        <span className="uppercase">{m.language || 'en'} · {m.mode}</span>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+
+              {isSending && (
                 <div
-                  key={m.id}
-                  className={`rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border whitespace-pre-wrap ${
-                    m.role === 'user' ? 'ml-8' : 'mr-4'
-                  }`}
+                  className="mr-6 rounded-xl px-3 py-2 text-[11px] border inline-flex items-center gap-2"
                   style={{
-                    backgroundColor: m.role === 'user' ? 'var(--accent-soft)' : 'var(--bg-surface-2)',
-                    borderColor: m.role === 'user' ? 'var(--accent-border)' : 'var(--border-hairline)',
-                    color: 'var(--text-primary)',
+                    backgroundColor: 'var(--bg-surface-2)',
+                    borderColor: 'var(--border-hairline)',
+                    color: 'var(--text-secondary)',
                   }}
                 >
-                  <div>{renderFormattedText(m.content)}</div>
-                  {m.role === 'assistant' && (
-                    <div
-                      className="mt-2 pt-1.5 border-t text-[10px] flex items-center justify-between gap-2"
-                      style={{ borderColor: 'var(--separator-light)', color: 'var(--text-tertiary)' }}
-                    >
-                      <span>{m.llmUsed ? `Groq · ${m.model}` : 'Grounded rule fallback'}</span>
-                      <span className="uppercase">{m.language || 'en'} · {m.mode}</span>
-                    </div>
-                  )}
+                  <LuLoaderCircle size={12} className="animate-spin" style={{ color: 'var(--accent)' }} />
+                  <span>Analyzing {VIEW_NAMES[activeView]?.toLowerCase() || 'weather'} context…</span>
                 </div>
-              ))
-            )}
+              )}
 
-            {isSending && (
-              <div
-                className="mr-8 rounded-2xl px-3.5 py-2.5 text-xs border inline-flex items-center gap-2"
+              {errorMsg && (
+                <div
+                  className="rounded-xl px-2.5 py-1.5 text-[11px] border"
+                  style={{ borderColor: 'var(--accent-red)', color: 'var(--accent-red)' }}
+                >
+                  {errorMsg}
+                </div>
+              )}
+              <div ref={listEndRef} />
+            </div>
+
+            {/* Compact Input Composer */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAsk();
+              }}
+              className="px-3 py-2 shrink-0 border-t flex items-center gap-1.5"
+              style={{ borderColor: 'var(--border-hairline)' }}
+            >
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={
+                  effectiveMode === 'simulation'
+                    ? 'Ask about simulated impact…'
+                    : `Ask about ${VIEW_NAMES[activeView]?.toLowerCase() || 'weather'}…`
+                }
+                aria-label="Ask SkyGuard AI assistant"
+                maxLength={1200}
+                className="flex-1 h-8 px-2.5 rounded-lg border bg-transparent text-xs outline-none"
                 style={{
                   backgroundColor: 'var(--bg-surface-2)',
                   borderColor: 'var(--border-hairline)',
-                  color: 'var(--text-secondary)',
+                  color: 'var(--text-primary)',
                 }}
-              >
-                <LuLoaderCircle size={13} className="animate-spin" style={{ color: 'var(--accent)' }} />
-                <span>Analyzing grounded assessment data…</span>
-              </div>
-            )}
-
-            {errorMsg && (
-              <div
-                className="rounded-xl px-3 py-2 text-xs border"
+              />
+              <button
+                type="submit"
+                disabled={!input.trim() || isSending}
+                aria-label="Send question"
+                className="topnav-btn shrink-0 !h-8 !px-2.5 !text-xs"
                 style={{
-                  borderColor: 'var(--accent-red)',
-                  color: 'var(--accent-red)',
+                  backgroundColor: 'var(--accent-soft)',
+                  borderColor: 'var(--accent-border)',
+                  color: 'var(--accent)',
                 }}
               >
-                {errorMsg}
-              </div>
-            )}
-            <div ref={listEndRef} />
-          </div>
-
-          {/* Input Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleAsk();
-            }}
-            className="px-4 py-3 shrink-0 border-t flex items-center gap-2"
-            style={{ borderColor: 'var(--border-hairline)' }}
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={
-                effectiveMode === 'simulation'
-                  ? 'Ask about simulated hazards or cascades…'
-                  : 'Ask about rain risk, safety steps, warnings…'
-              }
-              aria-label="Ask SkyGuard AI assistant"
-              maxLength={1200}
-              className="flex-1 h-9 px-3 rounded-xl border bg-transparent text-xs outline-none"
-              style={{
-                backgroundColor: 'var(--bg-surface-2)',
-                borderColor: 'var(--border-hairline)',
-                color: 'var(--text-primary)',
-              }}
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || isSending}
-              aria-label="Send question"
-              className="topnav-btn shrink-0 h-9 px-3 text-xs"
-              style={{
-                backgroundColor: 'var(--accent-soft)',
-                borderColor: 'var(--accent-border)',
-                color: 'var(--accent)',
-              }}
-            >
-              <LuSend size={13} aria-hidden="true" />
-              <span>Ask</span>
-            </button>
-          </form>
-        </aside>
-      </LiquidGlass>
-    </div>
+                <LuSend size={12} aria-hidden="true" />
+                <span>Ask</span>
+              </button>
+            </form>
+          </aside>
+        </LiquidGlass>
+      </div>
+    </>
   );
 }

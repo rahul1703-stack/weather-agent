@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   LuArrowRight,
   LuCloudRain,
@@ -8,7 +8,6 @@ import {
   LuRotateCcw,
   LuShieldAlert,
   LuShieldCheck,
-  LuSparkles,
   LuThermometer,
   LuWifiOff,
   LuWind,
@@ -43,12 +42,35 @@ const FIELD_LABEL = {
  * rainfall bursts, predefined disaster scenarios, cascading effects, and safety actions.
  */
 const DisasterSimulator = memo(function DisasterSimulator() {
-  const openAssistant = useAppStore((s) => s.openAssistant);
+  const setLiveSimulationSnapshot = useAppStore((s) => s.setLiveSimulationSnapshot);
   const [inputs, setInputs] = useState(DEFAULT_INPUTS);
   const [activePreset, setActivePreset] = useState(SIMULATOR_PRESETS[0].id);
 
   const sim = useMemo(() => simulateAllRegions(inputs), [inputs]);
   const maxHourlyBar = Math.max(1, ...sim.rainProfile.hourlyRain);
+
+  useEffect(() => {
+    setLiveSimulationSnapshot({
+      inputs,
+      rainProfile: {
+        peakHourRain: sim.rainProfile.peakHourRain,
+        peak6hRain: sim.rainProfile.peak6hRain,
+        total24hRain: sim.rainProfile.total24hRain,
+      },
+      heatIndexC: sim.heatIndex,
+      regions: sim.regions.map((r) => ({
+        name: r.name,
+        type: r.terrain,
+        overallScore: r.compositeScore,
+        overallSeverity: r.overallSeverity,
+        hazards: r.activeHazards,
+        cascades: r.cascades,
+        recommendations: r.recommendations,
+      })),
+    });
+  }, [inputs, setLiveSimulationSnapshot, sim]);
+
+  useEffect(() => () => setLiveSimulationSnapshot(null), [setLiveSimulationSnapshot]);
 
   const updateField = (patch) => {
     setActivePreset('custom');
@@ -87,38 +109,6 @@ const DisasterSimulator = memo(function DisasterSimulator() {
                 <LuWifiOff size={12} aria-hidden="true" />
                 <span>Offline ready · Zero backend required</span>
               </span>
-              <button
-                type="button"
-                onClick={() =>
-                  openAssistant('simulation', {
-                    inputs,
-                    rainProfile: {
-                      peakHourRain: sim.rainProfile.peakHourRain,
-                      peak6hRain: sim.rainProfile.peak6hRain,
-                      total24hRain: sim.rainProfile.total24hRain,
-                    },
-                    heatIndexC: sim.heatIndex,
-                    regions: sim.regions.map((r) => ({
-                      name: r.name,
-                      type: r.terrain,
-                      overallScore: r.compositeScore,
-                      overallSeverity: r.overallSeverity,
-                      hazards: r.activeHazards,
-                      cascades: r.cascades,
-                      recommendations: r.recommendations,
-                    })),
-                  })
-                }
-                className="topnav-btn text-xs"
-                style={{
-                  backgroundColor: 'var(--accent-soft)',
-                  borderColor: 'var(--accent-border)',
-                  color: 'var(--accent)',
-                }}
-              >
-                <LuSparkles size={13} aria-hidden="true" />
-                <span>Explain with AI</span>
-              </button>
               <button
                 type="button"
                 onClick={() => applyPreset(SIMULATOR_PRESETS[0])}
