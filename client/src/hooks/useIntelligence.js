@@ -13,13 +13,14 @@ export function useIntelligence(enabled = false, needsLiveRecovery = false) {
   const lat = location?.latitude;
   const lon = location?.longitude;
   const inIndiaBox =
-    lat != null && lon != null && lat >= 6 && lat <= 38 && lon >= 68 && lon <= 98;
+    location?.country_code?.toUpperCase() === "IN" && lat != null && lon != null && lat >= 6 && lat <= 38 && lon >= 68 && lon <= 98;
 
   return useQuery({
     queryKey: ['intelligence-hybrid', lat, lon, location?.country_code],
     queryFn: ({ signal }) => fetchIntelligence(lat, lon, location?.country_code || '', signal),
     enabled: Boolean(enabled && lat != null && lon != null),
     staleTime: INTEL_STALE_MS,
+    refetchOnMount: 'always',
     refetchInterval: (query) => {
       if (!needsLiveRecovery || !inIndiaBox) return false;
       const available = query.state.data?.hybrid?.available;

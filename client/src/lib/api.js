@@ -2,7 +2,7 @@ import { API_BASE_URL } from '../config';
 
 /**
  * Backend API client
- * All external API calls go through our backend — never directly to third-party APIs.
+ * Public hourly weather can also be retrieved directly for ML recovery.
  */
 
 let bypassCacheUntil = 0;
@@ -158,7 +158,32 @@ export async function fetchModelMetadata(signal) {
 }
 
 export async function fetchIntelligence(lat, lon, countryCode = '', signal) {
-  return fetchAPI('/intelligence', { lat, lon, country_code: countryCode }, signal);
+  const result = await fetchAPI('/intelligence', { lat, lon, country_code: countryCode }, signal);
+  if (result.hybrid?.available || countryCode.toUpperCase() !== 'IN' ||
+      !result.hybrid?.reason?.includes('history unavailable')) return result;
+  try {
+    const params = new URLSearchParams({
+      latitude: lat, longitude: lon, timezone: 'Asia/Kolkata', current: 'temperature_2m',
+      past_hours: 24, forecast_hours: 25,
+      hourly: 'temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,rain,showers,snowfall,apparent_temperature,weather_code,wind_gusts_10m',
+    });
+    const timeout = AbortSignal.timeout(12000);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    const response = await fetch('https://api.open-meteo.com/v1/forecast?' + params, { signal: requestSignal });
+    if (!response.ok) return result;
+    const weather = await response.json();
+    const recovery = await fetch(API_BASE_URL + '/intelligence/window', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: requestSignal,
+      body: JSON.stringify({ lat, lon, country_code: 'IN', weather }),
+    });
+    if (recovery.ok) {
+      const data = await recovery.json();
+      if (data.hybrid?.available) return data;
+    }
+  } catch (err) {
+    if (signal?.aborted) throw err;
+  }
+  return result;
 }
 
 export async function fetchCollectorPreview(limit = 12) {

@@ -226,7 +226,7 @@ const ModelPerformanceCard = memo(function ModelPerformanceCard({ metadata, isLo
             <div className="mt-3 pt-2.5 border-t flex items-center gap-2 text-[11px]" style={{ borderColor: 'var(--separator-light)', color: 'var(--text-tertiary)' }}>
               <LuCircleCheck size={13} style={{ color: 'var(--accent-green)' }} aria-hidden="true" />
               <span>
-                Metadata source: {metadata.source === 'fastapi' ? 'Live FastAPI /metadata' : 'Verified offline evaluation.json'} · Chronological split 2020–2023 train / 2024 val / 2025 test
+                Metadata source: {metadata.source === 'node' ? 'Node ML and evaluation.json' : metadata.source === 'fastapi' ? 'Live FastAPI /metadata' : 'Verified offline evaluation.json'} · Chronological split 2020–2023 train / 2024 val / 2025 test
               </span>
             </div>
           </details>

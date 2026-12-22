@@ -902,6 +902,13 @@ html[data-sky-tone="dark"] .horizon-readability-scrim {
   --n-fg-soft: #213e61;
 }
 
+@media (max-width: 380px) {
+  .sg-nimbus [data-tab="Intelligence"] .nimbus-label {
+    font-size: clamp(9px, 2.7vw, 10px);
+    letter-spacing: -0.025em;
+  }
+}
+
 .sg-nimbus .nimbus-nav .nimbus-item {
   box-sizing: border-box;
   flex: 1 1 0;

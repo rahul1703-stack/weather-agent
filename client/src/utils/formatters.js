@@ -248,3 +248,10 @@ export function safeHttpUrl(url) {
     return null;
   }
 }
+
+export function pctText(prob) {
+  if (prob == null || !Number.isFinite(prob)) return '--';
+  if (prob > 0 && prob < 0.01) return '<1%';
+  if (prob > 0.99 && prob < 1) return '>99%';
+  return `${Math.round(prob * 100)}%`;
+}

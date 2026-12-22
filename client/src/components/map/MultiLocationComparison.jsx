@@ -173,7 +173,7 @@ const MultiLocationComparison = memo(function MultiLocationComparison({
                         6h ML rain
                       </span>
                       <span className="font-medium tabular-nums block" style={{ color: 'var(--text-primary)' }}>
-                        {row.mlAvailable ? `${rainPct} (india-v2)` : 'Outside ML'}
+                        {row.mlAvailable ? `${rainPct} (india-v2)` : 'ML unavailable'}
                       </span>
                     </div>
 

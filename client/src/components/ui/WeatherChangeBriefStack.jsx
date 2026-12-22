@@ -99,7 +99,7 @@ export default function WeatherChangeBriefStack({
                 strength={54}
                 blur={2.4}
                 className="brief-card"
-                style={{ borderLeft: `3px solid ${toneCfg.accent}` }}
+                style={{ background: 'var(--sg-menu)', borderLeft: `3px solid ${toneCfg.accent}` }}
               >
                 <div className="flex items-start gap-2.5">
                   <span

@@ -761,7 +761,7 @@ export default function MapView({ weather, hazardData, units }) {
             }}
           >
             <LuMapPin size={14} aria-hidden="true" />
-            <span>Regional profiles (4)</span>
+            <span>Pilot profiles (4)</span>
           </button>
 
           <button

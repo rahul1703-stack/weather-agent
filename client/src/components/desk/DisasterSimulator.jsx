@@ -72,7 +72,7 @@ const DisasterSimulator = memo(function DisasterSimulator() {
                 <span>Environmental scenario controls</span>
               </h2>
               <p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>
-                Runs locally in your browser. Completely isolated from live weather feeds, SQLite observations, and ML training data.
+                Compare four pilot regions locally in your browser. Completely isolated from live weather feeds, SQLite observations, and ML training data.
               </p>
             </div>
             <div className="flex items-center gap-2">

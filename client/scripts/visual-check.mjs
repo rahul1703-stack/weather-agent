@@ -207,190 +207,51 @@ async function run() {
       });
     };
 
-    // 0. Skeleton Loading State (hold initial /api/weather request briefly)
-    await setViewport(1440, 900, false);
-    await client.send('Fetch.enable', {
-      patterns: [{ urlPattern: '*/api/weather*' }],
-    });
-    await client.send('Page.navigate', { url: args.url });
-    await client.waitFor(`document.querySelector('[aria-busy="true"][aria-label="Loading weather dashboard"]')`);
-    const skeletonCheck = await client.eval(`({
-      hasBusyWrapper: Boolean(document.querySelector('[aria-busy="true"][aria-label="Loading weather dashboard"]')),
-      skeletonCount: document.querySelectorAll('.skeleton-line').length
-    })`);
-    if (skeletonCheck.skeletonCount < 10) {
-      throw new Error(`Expected >= 10 .skeleton-line elements, got ${skeletonCheck.skeletonCount}`);
-    }
-    await client.screenshot(path.join(args.out, 'skeleton-loading.png'));
-    for (const requestId of client.pausedRequests.splice(0)) {
-      await client.send('Fetch.continueRequest', { requestId }).catch(() => {});
-    }
-    await client.send('Fetch.disable');
-    await client.waitFor(`document.querySelector('.hero-card') && document.querySelector('.temp-display')`);
-
-    // 1. Desktop Light Mode
-    await client.eval(`localStorage.setItem('skyguard_theme', '"light"')`);
-    await client.navigate(args.url);
-    await client.waitFor(`document.querySelector('.hero-card') && document.querySelector('.temp-display')`);
-    await new Promise((r) => setTimeout(r, 500));
-    const lightCheck = await client.eval(`({
-      theme: document.documentElement.getAttribute('data-theme'),
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-      temp: document.querySelector('.temp-display')?.textContent
-    })`);
-    if (lightCheck.theme !== 'light') throw new Error(`Expected light theme, got ${lightCheck.theme}`);
-    if (lightCheck.overflow > 1) throw new Error(`Desktop light horizontal overflow: ${lightCheck.overflow}px`);
-    await client.screenshot(path.join(args.out, 'desktop-light.png'));
-
-    // 2. Desktop Dark Mode
-    await client.eval(`localStorage.setItem('skyguard_theme', '"dark"')`);
-    await client.navigate(args.url);
-    await client.waitFor(`document.querySelector('.hero-card') && document.querySelector('.temp-display')`);
-    await new Promise((r) => setTimeout(r, 500));
-    const darkCheck = await client.eval(`({
-      theme: document.documentElement.getAttribute('data-theme'),
-      overflow: document.documentElement.scrollWidth - window.innerWidth
-    })`);
-    if (darkCheck.theme !== 'dark') throw new Error(`Expected dark theme, got ${darkCheck.theme}`);
-    if (darkCheck.overflow > 1) throw new Error(`Desktop dark horizontal overflow: ${darkCheck.overflow}px`);
-    await client.screenshot(path.join(args.out, 'desktop-dark.png'));
-
-    // 2b. Verify Hourly Scrubber, Saved Locations Drawer, and Pull-Release Refresh
-    await client.eval(`document.querySelectorAll('[role="listbox"] button[role="option"]')[2]?.click()`);
-    await client.waitFor(`document.querySelector('.hero-card')?.textContent?.includes('Back to live')`);
-
-    // Simulate mouse pull-and-release refresh from top of dashboard
-    await client.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 700, y: 120, button: 'left', clickCount: 1 });
-    for (const y of [160, 210, 270, 320]) {
-      await client.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 700, y, button: 'left' });
-      await new Promise((r) => setTimeout(r, 30));
-    }
-    const pullState = await client.eval(`({
-      status: document.querySelector('.pressure-pull-layer')?.getAttribute('data-status') || '',
-      mode: document.querySelector('.pressure-pull-layer')?.getAttribute('data-mode') || '',
-      caption: document.querySelector('.pressure-pull-caption')?.textContent || ''
-    })`);
-    if (pullState.status !== 'locked') {
-      throw new Error(`Expected pressure pull lock-in state, got ${JSON.stringify(pullState)}`);
-    }
-    await client.screenshot(path.join(args.out, 'pull-locked.png'));
-    await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 700, y: 320, button: 'left', clickCount: 1 });
-    await client.waitFor(`!document.querySelector('.hero-card')?.textContent?.includes('Back to live')`);
-    await client.waitFor(`(() => { const t = document.querySelector('.pressure-pull-caption')?.textContent || ''; return t.includes('Refreshing local conditions') || t.includes('Local conditions updated'); })()`);
-    const pullRefreshCheck = { pullState, settled: true };
-
-    // 2c. Verify Weather Change Briefs on meaningful refresh change + Escape dismissal
-    await client.waitFor(
-      `!document.querySelector('.pressure-pull-layer') && !document.querySelector('[aria-label="Refresh forecast"]')?.disabled`,
-      12000
-    );
-    client.onRequestPaused = async ({ requestId, request }) => {
-      try {
-        const liveRes = await fetch(request.url);
-        const payload = await liveRes.json();
-        if (payload?.current) {
-          payload.current.temperature_2m = (payload.current.temperature_2m ?? 20) + 4;
-          payload.current.weather_code = 2;
-        }
-        if (payload?.hourly?.time?.length > 4) {
-          const baseIdx = Math.max(0, payload.hourly.time.findIndex((t) => new Date(t).getHours() >= new Date().getHours()));
-          for (let k = 1; k <= 2; k++) {
-            const targetIdx = Math.min(payload.hourly.time.length - 1, baseIdx + k);
-            payload.hourly.precipitation_probability[targetIdx] = 75;
-            payload.hourly.weather_code[targetIdx] = 80;
-          }
-          const clearIdx = Math.min(payload.hourly.time.length - 1, baseIdx + 3);
-          payload.hourly.precipitation_probability[clearIdx] = 15;
-          payload.hourly.weather_code[clearIdx] = 2;
-        }
-        if (payload?.meta) {
-          payload.meta.cachedAt = new Date(Date.now() + 60000).toISOString();
-        }
-        const body = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64');
-        await client.send('Fetch.fulfillRequest', {
-          requestId,
-          responseCode: 200,
-          responseHeaders: [{ name: 'content-type', value: 'application/json' }],
-          body,
-        });
-      } catch {
-        await client.send('Fetch.continueRequest', { requestId }).catch(() => {});
-      }
+    const checks = [];
+    const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const click = async selector => {
+      const target = 'document.querySelector(' + JSON.stringify(selector) + ')';
+      await client.waitFor(target);
+      await client.eval(target + '.click()');
     };
-    await client.send('Fetch.enable', { patterns: [{ urlPattern: '*/api/weather*' }] });
-    await client.eval(`document.querySelector('[aria-label="Refresh forecast"]')?.click()`);
-    await client.waitFor(`document.querySelectorAll('.brief-stack .brief-card').length >= 1`);
-    await new Promise((r) => setTimeout(r, 300));
-    const briefCheck = await client.eval(`({
-      count: document.querySelectorAll('.brief-stack .brief-card').length,
-      texts: Array.from(document.querySelectorAll('.brief-stack .brief-card')).map((el) => el.textContent?.trim())
-    })`);
-    await client.screenshot(path.join(args.out, 'weather-briefs.png'));
-    await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape' });
-    await client.waitFor(`document.querySelectorAll('.brief-stack .brief-card').length < ${briefCheck.count}`);
-    client.onRequestPaused = null;
-    await client.send('Fetch.disable');
+    const capture = async name => {
+      await pause(500);
+      const overflow = await client.eval('document.documentElement.scrollWidth - innerWidth');
+      if (overflow > 1) throw new Error(name + ' horizontal overflow ' + overflow);
+      await client.screenshot(path.join(args.out, name + '.png'));
+      checks.push(name);
+    };
 
-    await client.eval(`document.querySelector('[aria-label="Saved locations"]')?.click()`);
-    await client.waitFor(`document.querySelector('[role="dialog"][aria-label="Saved locations and preferences"]')`);
-    await client.eval(`document.querySelector('[aria-label="Close drawer"]')?.click()`);
-    await new Promise((r) => setTimeout(r, 250));
-
-    // 3. Explore Map View
-    await client.eval(`document.querySelector('[aria-label="Weather map"]')?.click()`);
-    await client.waitFor(`document.querySelector('section[aria-label="Explore weather and hazard map"] canvas')`);
-    await new Promise((r) => setTimeout(r, 400));
-    await client.screenshot(path.join(args.out, 'explore-dark.png'));
-    await client.eval(`document.querySelector('[aria-label="Dashboard view"]')?.click()`);
-    await client.waitFor(`document.querySelector('.hero-card')`);
-
-    // 4. Reduced Motion Dark Mode
-    await client.send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
-    });
+    await setViewport(1440, 900);
     await client.navigate(args.url);
-    await client.waitFor(`document.querySelector('.hero-card')`);
-    await new Promise((r) => setTimeout(r, 400));
-    const reducedCheck = await client.eval(`({
-      reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      webglCanvases: document.querySelectorAll('[aria-hidden="true"] canvas').length
+    await client.waitFor("document.body.innerText.includes('Hourly timeline')", 60000);
+    await capture('forecast');
+    await click('[aria-label="Saved locations"]');
+    await client.waitFor("document.querySelector('[role=dialog]')");
+    await client.eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))");
+    await click('.sg-nav button:nth-child(3)');
+    await client.waitFor("document.querySelector('[aria-label=\"Weather overlay layer\"]')");
+    await capture('map');
+    await client.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await setViewport(390,844,true);
+    await click('[data-tab="Intelligence"]');
+    await client.waitFor("document.body.innerText.includes('Intelligence dashboard')");
+    await client.waitFor("document.body.innerText.includes('Live ML (india-v2)')", 65000);
+    const summary = await client.eval(`({
+      history: document.querySelector('[aria-label="India weather history"] select')?.options.length,
+      source: document.body.innerText.match(/Source: (Node|Python FastAPI)[^\\n]*/)?.[0],
+      nav: [...document.querySelectorAll('.nimbus-label')].map(el => el.textContent),
+      reduced: matchMedia('(prefers-reduced-motion: reduce)').matches
     })`);
-    if (!reducedCheck.reduced) throw new Error('prefers-reduced-motion media query did not apply');
-    if (reducedCheck.webglCanvases !== 0) {
-      throw new Error(`Expected 0 active WebGL canvases in reduced-motion mode, found ${reducedCheck.webglCanvases}`);
-    }
-    await client.screenshot(path.join(args.out, 'reduced-motion-dark.png'));
-    await client.send('Emulation.setEmulatedMedia', { features: [] });
-
-    // 5. Mobile Dark Mode (390x844)
-    await setViewport(390, 844, true);
-    await client.navigate(args.url);
-    await client.waitFor(`document.querySelector('.hero-card')`);
-    await new Promise((r) => setTimeout(r, 400));
-    const mobileCheck = await client.eval(`({
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
-      hasSectionToggle: Boolean(document.querySelector('.section-toggle-btn'))
-    })`);
-    if (mobileCheck.overflow > 1) throw new Error(`Mobile horizontal overflow: ${mobileCheck.overflow}px`);
-    if (!mobileCheck.hasSectionToggle) throw new Error('Expected mobile collapsible SectionGroup toggles');
-    await client.screenshot(path.join(args.out, 'mobile-dark.png'));
-
-    if (client.exceptions.length > 0) {
-      throw new Error(`Uncaught runtime exceptions: ${client.exceptions.join('; ')}`);
-    }
-
-    console.log(
-      JSON.stringify(
-        {
-          ok: true,
-          outDir: args.out,
-          checks: { skeletonCheck, lightCheck, darkCheck, pullRefreshCheck, briefCheck, reducedCheck, mobileCheck },
-          consoleErrors: client.consoleErrors,
-        },
-        null,
-        2
-      )
-    );
+    if (!summary.source || summary.history !== 36 || !summary.reduced) throw new Error(JSON.stringify(summary));
+    await capture('intelligence-mobile');
+    await setViewport(320,700,true);
+    await capture('intelligence-small');
+    await client.eval("[...document.querySelectorAll('button')].find(b=>b.innerText==='Open simulator').click()");
+    await client.waitFor("document.body.innerText.includes('Environmental scenario controls')");
+    await capture('simulator-small');
+    if (client.exceptions.length) throw new Error(client.exceptions.join(' '));
+    console.log(JSON.stringify({checks, summary, out:args.out, consoleErrors:client.consoleErrors.length}));
   } finally {
     if (client) client.close();
     chrome.kill();

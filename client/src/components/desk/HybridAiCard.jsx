@@ -1,3 +1,4 @@
+import { pctText } from '../../utils/formatters';
 import { memo } from 'react';
 import {
   LuActivity,
@@ -19,6 +20,7 @@ const LEVEL_STYLES = {
 };
 
 const AGREEMENT_LABELS = {
+  'rules-incomplete': { label: 'Rain rules incomplete', color: 'var(--text-secondary)' },
   'aligned-wet': { label: 'Aligned wet signal', color: 'var(--accent-orange)' },
   'aligned-dry': { label: 'Aligned dry signal', color: 'var(--accent-green)' },
   'ml-early-warning': { label: 'ML early wet signal', color: 'var(--accent-yellow)' },
@@ -32,11 +34,6 @@ const ANOMALY_META = {
   rain: { label: 'Hourly rain', unit: 'mm' },
   pressure_msl: { label: 'Sea-level pressure', unit: 'hPa' },
 };
-
-function pctText(prob) {
-  if (prob == null || !Number.isFinite(prob)) return '--';
-  return `${Math.round(prob * 100)}%`;
-}
 
 /**
  * HybridAiCard — Displays Phase 5 6-hour ML rainfall probability, Logistic Regression
@@ -62,7 +59,7 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-sm font-semibold flex items-center gap-2">
               <LuBrainCircuit size={17} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-              <span>AI 6-hour rainfall prediction</span>
+              <span>{hybrid.available ? 'AI 6-hour rainfall prediction' : 'Six-hour rainfall outlook'}</span>
             </h2>
             <span
               className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border"
@@ -81,7 +78,7 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
             <div className="desk-subpanel p-3.5 sm:col-span-2 flex flex-col justify-between gap-2">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Next 6h rain &ge; 1.0 mm likelihood
+                  {hybrid.available ? 'Next 6h rain ≥ 1.0 mm likelihood' : 'Forecast accumulation'}
                 </span>
                 <span className="text-xs font-semibold" style={{ color: agree.color }}>
                   {agree.label}
@@ -89,10 +86,10 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
               </div>
               <div className="flex items-baseline gap-3">
                 <span className="font-display text-3xl font-semibold tabular-nums">
-                  {pctText(primaryProb)}
+                  {hybrid.available ? pctText(primaryProb) : rain.forecastMm != null ? rain.forecastMm + ' mm' : 'Unavailable'}
                 </span>
                 <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                  {rain.signal ? 'Threshold crossed — wet period expected' : 'Below onset threshold'}
+                  {!hybrid.available ? 'ML probability unavailable' : rain.signal ? 'Threshold crossed — wet period expected' : 'Below onset threshold'}
                 </span>
               </div>
               <div className="range-track mt-1">
@@ -127,7 +124,7 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt style={{ color: 'var(--text-secondary)' }}>Persistence (6h)</dt>
-                  <dd className="font-semibold">{rain.persistenceEvent ? 'Wet' : 'Dry'}</dd>
+                  <dd className="font-semibold">{rain.persistenceEvent == null ? '--' : rain.persistenceEvent ? 'Wet' : 'Dry'}</dd>
                 </div>
               </dl>
             </div>
@@ -230,7 +227,7 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
               <p className="leading-relaxed">
                 {hybrid.available && hybrid.distanceKm > 10
                   ? `Nearest ERA5 training baseline (${hybrid.nearestTrainingSite?.replace(/_/g, ' ')}) is ${hybrid.distanceKm} km away (>10 km reference envelope), so local quantile rankings are intentionally withheld.`
-                  : 'Connect the Python FastAPI ML service within 10 km of a reference site to view live 2020–2023 monthly percentile rankings.'}
+                  : 'Monthly rankings require a nearby reference site and complete hourly data.'}
               </p>
             </div>
           )}

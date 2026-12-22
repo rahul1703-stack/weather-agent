@@ -29,8 +29,8 @@ const BottomNavBar = memo(function BottomNavBar({
   }, []);
 
   const activeTab = isLocationsOpen ? 'Saved' : {
-    intelligence: 'Hazards',
-    simulator: 'Hazards',
+    intelligence: 'Intelligence',
+    simulator: 'Intelligence',
     explore: 'Map',
     settings: 'Settings',
   }[activeView] ?? 'Forecast';
@@ -42,7 +42,7 @@ const BottomNavBar = memo(function BottomNavBar({
         return;
       }
       onCloseDrawer?.();
-      if (name === 'Hazards') setActiveView('intelligence');
+      if (name === 'Intelligence') setActiveView('intelligence');
       else if (name === 'Map') setActiveView('explore');
       else if (name === 'Settings') setActiveView('settings');
       else setActiveView('dashboard');

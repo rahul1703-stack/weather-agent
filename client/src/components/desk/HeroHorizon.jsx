@@ -201,7 +201,7 @@ function HeroHorizon({ current, daily, hourly, location, units, hazardData, isHa
             {officialCount > 0 && <strong>{officialCount} regional {officialCount === 1 ? 'advisory' : 'advisories'}</strong>}
             <span>{riskSummary}</span>
             <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--accent)' }}>
-              View hazards <LuArrowRight size={14} aria-hidden="true" />
+              View intelligence <LuArrowRight size={14} aria-hidden="true" />
             </span>
           </button>
         </div>

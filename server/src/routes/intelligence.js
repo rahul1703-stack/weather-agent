@@ -28,6 +28,32 @@ async function loadWeatherForIntelligence(lat, lon) {
   return null;
 }
 
+// A browser can recover the public hourly dataset if the server provider is unavailable.
+// Never cache submitted observations or mix them into saved data or public responses.
+router.post('/window', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const { lat, lon, country_code: code, weather } = req.body || {};
+  const times = weather?.hourly?.time;
+  const stamp = weather?.current?.time;
+  if (code !== 'IN' || !isInsideIndiaEnvelope(lat, lon, code) ||
+      !Array.isArray(times) || times.length !== 49 || !times.every(t => typeof t === 'string') ||
+      typeof stamp !== 'string' || weather.utc_offset_seconds !== 19800 ||
+      !(Math.abs(Date.now() - Date.parse(stamp + '+05:30')) < 3600000) ||
+      !times.every((t,i) => Date.parse(t+'+05:30') === Date.parse(stamp.slice(0,13)+':00+05:30')+(i-24)*3600000)) {
+    return res.status(400).json({ error: 'Invalid weather window' });
+  }
+  if (['temperature_2m','relative_humidity_2m','pressure_msl','wind_speed_10m','rain','showers']
+      .some(key => !Array.isArray(weather.hourly[key]) || weather.hourly[key].length !== times.length ||
+        !weather.hourly[key].slice(1,25).every(Number.isFinite))) {
+    return res.status(400).json({ error: 'Missing hourly measurements' });
+  }
+  const input = { current: { time: stamp }, hourly: weather.hourly,
+    elevation: weather.elevation, timezone: 'Asia/Kolkata', utc_offset_seconds: 19800 };
+  const regional = assessRegion(input, lat, lon, code);
+  const hybrid = await assessHybrid(input, regional, lat, lon, code, true);
+  res.json({ hybrid, regional, source: 'Open-Meteo hourly recovery' });
+});
+
 router.get('/model', async (req, res) => {
   try {
     const metadata = await getModelMetadata();
@@ -58,7 +84,7 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
     }
 
     const hybrid = await assessHybrid(weather, regional, lat, lon, countryCode);
-    const mlWarmingFallback = isInsideIndiaEnvelope(lat, lon) && !hybrid.available;
+    const mlWarmingFallback = isInsideIndiaEnvelope(lat, lon, countryCode) && !hybrid.available;
     if (regional.status === 'unavailable' || mlWarmingFallback) {
       res.setHeader('Cache-Control', 'no-store');
       res.locals.skipCache = true;

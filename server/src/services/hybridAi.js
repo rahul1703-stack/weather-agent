@@ -14,11 +14,19 @@ import { waitForLocalMlReady } from './mlLauncher.js';
 
 const LOCAL_EVAL_PATH = fileURLToPath(new URL('../../../ml/artifacts/india-v2/evaluation.json', import.meta.url));
 const INDIA_ENVELOPE = { minLat: 6, maxLat: 38, minLon: 68, maxLon: 98 };
-const LEVELS = ['low', 'moderate', 'high', 'severe'];
+import { levels as LEVELS } from './regionalRules.js';
+import { loadRuntime, predictPortable } from './portableRain.js';
 
-export function isInsideIndiaEnvelope(lat, lon) {
+function rainSignal(regional) {
+  const hours = regional?.timeline?.slice(0, 6) || [];
+  if (hours.some(h => ['rain', 'waterlogging', 'runoff'].some(key =>
+    LEVELS.indexOf(h.assessments?.[key]?.severity) > 0))) return true;
+  return hours.length === 6 && hours.every(h => h.assessments?.rain?.severity === 'low') ? false : null;
+}
+
+export function isInsideIndiaEnvelope(lat, lon, countryCode) {
   return (
-    Number.isFinite(lat) &&
+    String(countryCode).trim().toUpperCase() === 'IN' && Number.isFinite(lat) &&
     Number.isFinite(lon) &&
     lat >= INDIA_ENVELOPE.minLat &&
     lat <= INDIA_ENVELOPE.maxLat &&
@@ -98,7 +106,7 @@ export function buildRuleFallback(weather, regional, lat, lon, reason) {
     : -1;
 
   let next6hRainMm = 0;
-  let maxNext6hProb = null;
+
   let validNextHours = 0;
 
   if (startIdx >= 0) {
@@ -106,54 +114,31 @@ export function buildRuleFallback(weather, regional, lat, lon, reason) {
     const factor = units.rain === 'inch' || units.precipitation === 'inch' ? 25.4 : 1;
     for (let k = 1; k <= 6; k++) {
       const idx = startIdx + k;
-      if (idx >= hourly.time.length) break;
+      const expected = Date.parse(hourly.time[startIdx].slice(0, 16) + 'Z') + k * 3600000;
+      if (idx >= hourly.time.length || Date.parse(hourly.time[idx]?.slice(0, 16) + 'Z') !== expected) break;
       const r = hourly.rain?.[idx];
       const sh = hourly.showers?.[idx];
-      const precip = hourly.precipitation?.[idx];
+
       const amt = Number.isFinite(r)
         ? (r + (Number.isFinite(sh) ? sh : 0)) * factor
-        : (Number.isFinite(precip) ? precip * factor : null);
+        : null;
       if (Number.isFinite(amt)) {
         next6hRainMm += amt;
         validNextHours += 1;
       }
-      const pp = hourly.precipitation_probability?.[idx];
-      if (Number.isFinite(pp)) {
-        maxNext6hProb = maxNext6hProb == null ? pp / 100 : Math.max(maxNext6hProb, pp / 100);
-      }
+
     }
   }
 
-  // Persistence signal from prior 6h timeline or hourly slice
-  let prior6hRainMm = 0;
-  if (startIdx >= 5) {
-    for (let k = 0; k < 6; k++) {
-      const idx = startIdx - k;
-      const r = hourly?.rain?.[idx] ?? 0;
-      const sh = hourly?.showers?.[idx] ?? 0;
-      if (Number.isFinite(r)) prior6hRainMm += r + (Number.isFinite(sh) ? sh : 0);
-    }
-  }
-
-  const ruleRainSignal = (regional?.timeline || []).slice(0, 6).some((h) =>
-    ['moderate', 'high', 'severe'].includes(h.assessments?.rain?.severity) ||
-    ['moderate', 'high', 'severe'].includes(h.assessments?.drainage?.severity)
-  );
-
-  // Derive calibrated fallback probability from NWP precip chance & accumulation
-  const fallbackProb = maxNext6hProb != null
-    ? Number(maxNext6hProb.toFixed(4))
-    : validNextHours > 0
-      ? Number(Math.min(0.95, next6hRainMm >= 1.0 ? 0.65 + Math.min(0.25, next6hRainMm * 0.02) : next6hRainMm * 0.35).toFixed(4))
-      : null;
-
+  const ruleRainSignal = rainSignal(regional);
+  const forecastMm = validNextHours === 6 ? Number(next6hRainMm.toFixed(2)) : null;
   const insights = [];
-  if (fallbackProb != null) {
+  if (forecastMm != null) {
     insights.push({
       kind: 'fallback-rainfall',
-      title: '6h rainfall estimate (rule & NWP fallback)',
-      detail: `Next 6h estimated chance ${Math.round(fallbackProb * 100)}% (${next6hRainMm.toFixed(1)} mm forecast); ML service offline (${reason}).`,
-      severity: fallbackProb >= 0.6 || ruleRainSignal ? 'moderate' : 'low',
+      title: 'Six-hour forecast accumulation',
+      detail: `${forecastMm} mm forecast. ML probability unavailable.`,
+      severity: ruleRainSignal ? 'moderate' : 'low',
     });
   } else {
     insights.push({
@@ -180,12 +165,12 @@ export function buildRuleFallback(weather, regional, lat, lon, reason) {
     reason,
     location: { latitude: lat, longitude: lon },
     sixHourRainfall: {
-      probability: fallbackProb,
+      probability: null, forecastMm,
       randomForestProbability: null,
       logisticRegressionProbability: null,
-      persistenceEvent: prior6hRainMm >= 1.0,
-      signal: (fallbackProb ?? 0) >= 0.5 || ruleRainSignal,
-      source: 'Open-Meteo NWP + Regional Rules',
+      persistenceEvent: null,
+      signal: ruleRainSignal,
+      source: regional?.source || 'Regional rules',
     },
     anomalies: null,
     regionalExposure: regional?.profile ?? null,
@@ -205,16 +190,12 @@ export function buildHybridInsights({ mlResult, regional, lat, lon }) {
   const mlSignal = Boolean(mlResult?.ml_rain_signal);
   const persistenceEvent = Boolean(mlResult?.persistence_event);
 
-  const next6hRulePeak = (regional?.timeline || []).slice(0, 6).reduce((best, h) => {
-    const sev = h?.severity || 'low';
-    return LEVELS.indexOf(sev) > LEVELS.indexOf(best) ? sev : best;
-  }, 'low');
-
-  const ruleWet = LEVELS.indexOf(next6hRulePeak) >= 1;
+  const ruleWet = rainSignal(regional);
   let agreement = 'aligned-dry';
-  if (mlSignal && ruleWet) agreement = 'aligned-wet';
-  else if (mlSignal && !ruleWet) agreement = 'ml-early-warning';
-  else if (!mlSignal && ruleWet) agreement = 'rule-driven';
+  if (ruleWet === null) agreement = 'rules-incomplete';
+  else if (mlSignal && ruleWet) agreement = 'aligned-wet';
+  else if (mlSignal) agreement = 'ml-early-warning';
+  else if (ruleWet) agreement = 'rule-driven';
 
   const regionalSev = regional?.severity || 'low';
   const mlSev = rfProb != null && rfProb >= 0.7 ? 'high' : mlSignal ? 'moderate' : 'low';
@@ -223,8 +204,9 @@ export function buildHybridInsights({ mlResult, regional, lat, lon }) {
 
   const insights = [];
   if (rfProb != null) {
-    const pct = Math.round(rfProb * 100);
-    const lrPct = lrProb != null ? Math.round(lrProb * 100) : null;
+    const percent = value => value > 0 && value < .01 ? '<1' : value > .99 && value < 1 ? '>99' : Math.round(value * 100);
+    const pct = percent(rfProb);
+    const lrPct = lrProb != null ? percent(lrProb) : null;
     const statusText = mlSignal ? 'Rain onset likely (>=1.0 mm next 6h)' : 'Low 6h rainfall likelihood (<1.0 mm)';
     insights.push({
       kind: 'ml-rainfall',
@@ -246,7 +228,7 @@ export function buildHybridInsights({ mlResult, regional, lat, lon }) {
         : `Current conditions match typical monthly ERA5 percentiles at ${mlResult.nearest_training_site} (${mlResult.distance_km} km).`,
       severity: notable.some((s) => s.includes('exceptional')) ? 'high' : notable.length ? 'moderate' : 'low',
     });
-  } else if (mlResult?.nearest_training_site) {
+  } else if (mlResult?.distance_km > 10) {
     insights.push({
       kind: 'historical-anomaly',
       title: 'Local anomaly baseline out of range',
@@ -286,7 +268,7 @@ export function buildHybridInsights({ mlResult, regional, lat, lon }) {
       threshold: mlResult.threshold ?? 0.396,
       persistenceEvent,
       signal: mlSignal,
-      source: `Python FastAPI (${mlResult.version})`,
+      source: `${mlResult.runtime || 'Python FastAPI'} (${mlResult.version})`,
     },
     nearestTrainingSite: mlResult.nearest_training_site,
     distanceKm: mlResult.distance_km,
@@ -302,9 +284,9 @@ export function buildHybridInsights({ mlResult, regional, lat, lon }) {
 /**
  * Assess hybrid ML + regional intelligence with caching and clean fallback.
  */
-export async function assessHybrid(weather, regional, lat, lon, countryCode = '') {
-  if (!isInsideIndiaEnvelope(lat, lon)) {
-    return buildRuleFallback(weather, regional, lat, lon, 'Coordinates outside India ML coverage envelope (6–38°N, 68–98°E)');
+export async function assessHybrid(weather, regional, lat, lon, countryCode = '', isolated = false) {
+  if (!isInsideIndiaEnvelope(lat, lon, countryCode)) {
+    return buildRuleFallback(weather, regional, lat, lon, 'India ML requires an Indian location with country code IN');
   }
 
   const windowPayload = extractMlHistoryWindow(weather);
@@ -316,20 +298,26 @@ export async function assessHybrid(weather, regional, lat, lon, countryCode = ''
   const cacheKey = `ml:predict:${lat.toFixed(3)}:${lon.toFixed(3)}:${stamp}`;
 
   try {
-    const mlResult = await cache.getOrFetch(cacheKey, config.cacheTTL.ml, async () => {
-      await waitForLocalMlReady(Math.min(4500, config.mlTimeoutMs));
-      const response = await fetch(`${config.mlServiceUrl}/predict`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ latitude: lat, longitude: lon, hourly: windowPayload }),
-        signal: AbortSignal.timeout(config.mlTimeoutMs),
-      });
-      if (!response.ok) {
-        const text = await response.text().catch(() => '');
-        throw new Error(`ML service HTTP ${response.status}${text ? `: ${text.slice(0, 120)}` : ''}`);
+    const infer = async () => {
+      try {
+        await waitForLocalMlReady(Math.min(4500, config.mlTimeoutMs));
+        const response = await fetch(`${config.mlServiceUrl}/predict`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ latitude: lat, longitude: lon, hourly: windowPayload }),
+          signal: AbortSignal.timeout(config.mlTimeoutMs),
+        });
+        if (!response.ok) {
+          const text = await response.text().catch(() => '');
+          throw new Error(`ML service HTTP ${response.status}${text ? `: ${text.slice(0, 120)}` : ''}`);
+        }
+        return await response.json();
+      } catch (error) {
+        logger.warn('FastAPI unavailable, using exported estimators:', error.message);
+        return predictPortable(windowPayload, lat, lon);
       }
-      return response.json();
-    });
+    };
+    const mlResult = isolated ? await infer() : await cache.getOrFetch(cacheKey, config.cacheTTL.ml, infer);
 
     return buildHybridInsights({ mlResult, regional, lat, lon, countryCode });
   } catch (err) {
@@ -361,6 +349,14 @@ export async function getModelMetadata() {
     // Fall back to local serialized Phase 4 evaluation report
   }
 
+  try {
+    const { meta, report } = loadRuntime();
+    return { source: 'node', available: true, version: meta.version, features: meta.features,
+      locations_count: Object.keys(meta.locations).length, target: meta.target,
+      training_rows: report.training_rows, evaluation: report };
+  } catch (error) {
+    logger.warn('Portable model unavailable:', error.message);
+  }
   if (fs.existsSync(LOCAL_EVAL_PATH)) {
     const evalJson = JSON.parse(fs.readFileSync(LOCAL_EVAL_PATH, 'utf-8'));
     return {

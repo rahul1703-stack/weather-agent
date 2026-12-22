@@ -106,7 +106,7 @@ export async function assembleHazardAssessment({ lat, lon, countryCode = '' }) {
     ml: { name: 'SkyGuard ML (India v2)', status: hybrid.available ? 'healthy' : 'fallback', mode: hybrid.mode },
   };
 
-  const mlWarmingFallback = isInsideIndiaEnvelope(lat, lon) && !hybrid.available;
+  const mlWarmingFallback = isInsideIndiaEnvelope(lat, lon, countryCode) && !hybrid.available;
   const hasDegradedProvider = Object.values(providerHealth).some((p) => p.status === 'degraded');
   const shouldSkipCache =
     hasDegradedProvider || riskResult.meta.incomplete || regional.status === 'unavailable' || mlWarmingFallback;

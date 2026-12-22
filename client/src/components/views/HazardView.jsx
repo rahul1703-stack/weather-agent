@@ -5,6 +5,7 @@ import { useIntelligence } from '../../hooks/useIntelligence';
 import { useModelMetadata } from '../../hooks/useModelMetadata';
 import ErrorBoundary from '../common/ErrorBoundary';
 import LiquidGlass from '../ui/LiquidGlass';
+import { pctText } from '../../utils/formatters';
 import HybridAiCard from '../desk/HybridAiCard';
 import RegionalOutlook from '../desk/RegionalOutlook';
 import IndiaHistory from '../desk/IndiaHistory';
@@ -53,9 +54,9 @@ function IntelligenceOverview({ location, hazardData, hybrid, regional, modelMet
           </div>
 
           <div className="desk-subpanel p-3.5 flex flex-col gap-1">
-            <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>6h rainfall likelihood</span>
+            <span className="text-[11px]" style={{ color: 'var(--text-tertiary)' }}>{rainProb == null ? '6h forecast rain' : '6h rainfall likelihood'}</span>
             <span className="font-display text-xl font-semibold tabular-nums">
-              {rainProb != null ? `${Math.round(rainProb * 100)}%` : '--'}
+              {rainProb != null ? pctText(rainProb) : hybrid?.sixHourRainfall?.forecastMm != null ? hybrid.sixHourRainfall.forecastMm + ' mm' : '--'}
             </span>
             <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               {hybrid?.available ? 'Hybrid ML + Rules' : 'NWP & Rule Fallback'}
@@ -121,7 +122,7 @@ function IntelligenceOverview({ location, hazardData, hybrid, regional, modelMet
                 style={{ backgroundColor: modelMeta.available ? 'var(--accent-green)' : 'var(--accent-yellow)' }}
               />
               <span>Eval metadata:</span>
-              <strong className="font-semibold">{modelMeta.available ? 'FastAPI' : 'Artifact'}</strong>
+              <strong className="font-semibold">{modelMeta.source === 'node' ? 'Node ML' : modelMeta.available ? 'FastAPI' : 'Artifact'}</strong>
             </span>
           )}
         </div>
@@ -140,10 +141,11 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
   const { data: intelData, refetch: refetchIntel } = useIntelligence(needsRecovery, needsRecovery);
   const { data: modelMeta, isLoading: isModelMetaLoading } = useModelMetadata(!simulator);
 
-  const activeHybrid = intelData?.hybrid?.available
+  const activeHybrid = needsRecovery && intelData?.hybrid?.available
     ? intelData.hybrid
     : (hazardData?.hybrid || intelData?.hybrid);
-  const activeRegional = hazardData?.regional || intelData?.regional;
+  const activeRegional = activeHybrid === intelData?.hybrid && intelData?.regional
+    ? intelData.regional : hazardData?.regional;
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-6 pt-5 pb-12 flex flex-col gap-4" style={{ color: 'var(--text-primary)' }}>
@@ -209,7 +211,9 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
             </div>
           </div>
           <ErrorBoundary name="India historical reference">
-            <IndiaHistory key={`${location.latitude}-${location.longitude}`} location={location} />
+            {location.country_code?.toUpperCase() === 'IN' && (
+              <IndiaHistory key={`${location.latitude}-${location.longitude}`} location={location} />
+            )}
           </ErrorBoundary>
           <ErrorBoundary name="Model evaluation metrics">
             <ModelPerformanceCard metadata={modelMeta} isLoading={isModelMetaLoading} />
