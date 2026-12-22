@@ -10,7 +10,7 @@ import { logger } from '../utils/logger.js';
 import { getFallbackForecast } from '../services/forecastFallback.js';
 import { getHazardWeather, getWeather } from '../services/openMeteo.js';
 import { assessRegion } from '../services/regionalEngine.js';
-import { assessHybrid, getModelMetadata } from '../services/hybridAi.js';
+import { assessHybrid, getModelMetadata, isInsideIndiaEnvelope } from '../services/hybridAi.js';
 
 const router = express.Router();
 
@@ -58,7 +58,8 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
     }
 
     const hybrid = await assessHybrid(weather, regional, lat, lon, countryCode);
-    if (regional.status === 'unavailable') {
+    const mlWarmingFallback = isInsideIndiaEnvelope(lat, lon) && !hybrid.available;
+    if (regional.status === 'unavailable' || mlWarmingFallback) {
       res.setHeader('Cache-Control', 'no-store');
       res.locals.skipCache = true;
     }

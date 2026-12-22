@@ -43,7 +43,7 @@ function pctText(prob) {
  * and Persistence comparison, combined rule/ML insights, fallback status, and
  * 2020–2023 empirical monthly percentile anomalies.
  */
-const HybridAiCard = memo(function HybridAiCard({ hybrid }) {
+const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
   if (!hybrid) return null;
 
   const rain = hybrid.sixHourRainfall || {};
@@ -136,11 +136,23 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid }) {
           {!hybrid.available && hybrid.reason && (
             <div
               role="status"
-              className="desk-subpanel px-3.5 py-2.5 text-xs flex items-start gap-2"
+              className="desk-subpanel px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2"
               style={{ color: 'var(--text-secondary)' }}
             >
-              <LuInfo size={14} className="shrink-0 mt-0.5" style={{ color: 'var(--accent-yellow)' }} aria-hidden="true" />
-              <span>Independent fallback active: {hybrid.reason}.</span>
+              <span className="inline-flex items-start gap-2">
+                <LuInfo size={14} className="shrink-0 mt-0.5" style={{ color: 'var(--accent-yellow)' }} aria-hidden="true" />
+                <span>Independent fallback active: {hybrid.reason}.</span>
+              </span>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={() => onRetry()}
+                  className="underline font-medium bg-transparent border-0 cursor-pointer p-0"
+                  style={{ color: 'var(--accent)' }}
+                >
+                  Retry ML
+                </button>
+              )}
             </div>
           )}
 

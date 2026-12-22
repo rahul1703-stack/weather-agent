@@ -13,6 +13,7 @@ import mapRouter from './routes/map.js';
 import collectorRouter from './routes/collector.js';
 import intelligenceRouter from './routes/intelligence.js';
 import { startDataCollector } from './services/dataCollector.js';
+import { startMlService } from './services/mlLauncher.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -76,6 +77,7 @@ app.use((err, req, res, next) => {
 
 app.listen(config.port, () => {
   logger.info(`SkyGuard API server running on port ${config.port}`);
+  void startMlService();
   if (process.env.DISABLE_ML_COLLECTOR !== '1') {
     startDataCollector();
   }

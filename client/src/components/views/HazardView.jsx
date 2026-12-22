@@ -1,7 +1,6 @@
-import { useLayoutEffect, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { LuRadio, LuShieldAlert } from 'react-icons/lu';
-import { API_BASE_URL } from '../../config';
+import { useIntelligence } from '../../hooks/useIntelligence';
 import { useModelMetadata } from '../../hooks/useModelMetadata';
 import ErrorBoundary from '../common/ErrorBoundary';
 import LiquidGlass from '../ui/LiquidGlass';
@@ -12,12 +11,7 @@ import HazardsFeedCard, { RegionalAdvisories } from '../desk/HazardsFeedCard';
 import EmbeddedRadarPanel from '../desk/EmbeddedRadarPanel';
 import ModelPerformanceCard from '../desk/ModelPerformanceCard';
 
-const controls = [
-  ['rainfall', '24-hour rainfall', 'mm', 0, 500],
-  ['temperature', 'Temperature', '°C', -10, 55],
-  ['humidity', 'Humidity', '%', 0, 100],
-  ['wind', 'Wind speed', 'km/h', 0, 200],
-];
+const DisasterSimulator = lazy(() => import('../desk/DisasterSimulator'));
 
 const STATUS_DOT = {
   healthy: 'var(--accent-green)',
@@ -33,85 +27,17 @@ const TIER_COLORS = {
   Red: 'var(--accent-red)',
 };
 
-async function simulate(inputs) {
-  const response = await fetch(`${API_BASE_URL}/hazards/simulate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(inputs),
-  });
-  if (!response.ok) throw new Error('Simulation failed');
-  return response.json();
-}
-
-function Simulator() {
-  const [inputs, setInputs] = useState({ rainfall: 80, temperature: 30, humidity: 75, wind: 25 });
-  const { mutate, reset, data, isPending, isError } = useMutation({ mutationFn: simulate });
-
-  return (
-    <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
-      <section className="desk-panel p-5 flex flex-col gap-5">
-        <p className="text-sm">Explore how hypothetical weather changes three experimental scores. This simulation is separate from live alerts and saved observations.</p>
-        <div className="grid gap-6 sm:grid-cols-2">
-          {controls.map(([key, label, unit, min, max]) => (
-            <label key={key} className="flex flex-col gap-2 text-sm">
-              <span className="flex justify-between">{label}<strong>{inputs[key]} {unit}</strong></span>
-              <input
-                type="range"
-                min={min}
-                max={max}
-                value={inputs[key]}
-                disabled={isPending}
-                onChange={(event) => {
-                  reset();
-                  setInputs({ ...inputs, [key]: event.target.valueAsNumber });
-                }}
-              />
-            </label>
-          ))}
-        </div>
-        <button
-          type="button"
-          className="sg-tab self-start border"
-          style={{ background: 'var(--accent-soft)' }}
-          onClick={() => mutate(inputs)}
-          disabled={isPending}
-        >
-          {isPending ? 'Calculating…' : 'Run simulation'}
-        </button>
-        <div role="status">
-          {isError && 'Simulation unavailable. Check your connection and try again.'}
-          {data && (
-            <>
-              <h2 className="font-semibold">Simulated scores out of 100</h2>
-              <dl className="grid gap-3 sm:grid-cols-3 mt-3">
-                {Object.entries({ flood: 'Rainfall and flooding', heatwave: 'Heat', wildfire: 'Fire weather' }).map(([key, label]) => (
-                  <div key={key} className="desk-subpanel p-4">
-                    <dt className="text-sm">{label}</dt>
-                    <dd className="text-2xl font-semibold tabular-nums">{data.scores[key]}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="text-xs mt-3" style={{ color: 'var(--text-secondary)' }}>
-                Scores reflect weather rules only. They exclude local terrain and reported events and do not represent probabilities.
-              </p>
-            </>
-          )}
-        </div>
-      </section>
-    </LiquidGlass>
-  );
-}
-
 /**
  * IntelligenceOverview — Overall hazard risk summary + data source availability indicators.
  */
-function IntelligenceOverview({ location, hazardData, modelMeta }) {
+function IntelligenceOverview({ location, hazardData, hybrid, regional, modelMeta }) {
   const tierName = hazardData?.overallTier?.name || 'Unknown';
   const score = hazardData?.overallScore;
-  const hybrid = hazardData?.hybrid;
   const rainProb = hybrid?.sixHourRainfall?.probability;
-  const regional = hazardData?.regional;
-  const providers = Object.entries(hazardData?.providerHealth || {});
+  const providers = {
+    ...(hazardData?.providerHealth || {}),
+    ...(hybrid ? { ml: { name: 'SkyGuard ML (India v2)', status: hybrid.available ? 'healthy' : 'fallback' } } : {}),
+  };
 
   return (
     <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
@@ -162,7 +88,7 @@ function IntelligenceOverview({ location, hazardData, modelMeta }) {
             <LuRadio size={12} style={{ color: 'var(--accent)' }} aria-hidden="true" />
             Sources:
           </span>
-          {providers.map(([key, info]) => (
+          {Object.entries(providers).map(([key, info]) => (
             <span
               key={key}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border"
@@ -208,14 +134,21 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
     window.scrollTo({ top: 0 });
   }, [simulator]);
 
+  const needsRecovery = !simulator && (!hazardData?.hybrid || hazardData.hybrid.available === false);
+  const { data: intelData, refetch: refetchIntel } = useIntelligence(needsRecovery, needsRecovery);
   const { data: modelMeta, isLoading: isModelMetaLoading } = useModelMetadata(!simulator);
+
+  const activeHybrid = intelData?.hybrid?.available
+    ? intelData.hybrid
+    : (hazardData?.hybrid || intelData?.hybrid);
+  const activeRegional = hazardData?.regional || intelData?.regional;
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 lg:px-6 pt-5 pb-12 flex flex-col gap-4" style={{ color: 'var(--text-primary)' }}>
       <header className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="font-display text-xl font-semibold flex items-center gap-2">
           <LuShieldAlert size={20} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-          <span>{simulator ? 'Weather simulator' : `Intelligence dashboard · ${location.name}`}</span>
+          <span>{simulator ? 'Disaster simulator' : `Intelligence dashboard · ${location.name}`}</span>
         </h1>
         <button type="button" className="sg-tab" onClick={() => setActiveView(simulator ? 'intelligence' : 'simulator')}>
           {simulator ? 'Back to intelligence' : 'Open simulator'}
@@ -223,19 +156,29 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
       </header>
 
       {simulator ? (
-        <Simulator />
+        <ErrorBoundary name="Disaster simulator">
+          <Suspense fallback={<div className="desk-panel p-5 text-xs">Loading disaster simulator…</div>}>
+            <DisasterSimulator />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
         <>
-          <IntelligenceOverview location={location} hazardData={hazardData} modelMeta={modelMeta} />
+          <IntelligenceOverview
+            location={location}
+            hazardData={hazardData}
+            hybrid={activeHybrid}
+            regional={activeRegional}
+            modelMeta={modelMeta}
+          />
           <RegionalAdvisories hazardData={hazardData} accuWeather={accuWeather} />
-          {hazardData?.hybrid && (
+          {activeHybrid && (
             <ErrorBoundary name="Hybrid AI prediction">
-              <HybridAiCard hybrid={hazardData.hybrid} />
+              <HybridAiCard hybrid={activeHybrid} onRetry={refetchIntel} />
             </ErrorBoundary>
           )}
-          {hazardData?.regional && (
-            <ErrorBoundary name="Regional outlook" key={hazardData.meta?.cachedAt}>
-              <RegionalOutlook data={hazardData.regional} />
+          {activeRegional && (
+            <ErrorBoundary name="Regional outlook" key={hazardData?.meta?.cachedAt || activeRegional.asOf}>
+              <RegionalOutlook data={activeRegional} />
             </ErrorBoundary>
           )}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

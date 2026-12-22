@@ -16,7 +16,7 @@ import { fetchSACHETAlerts, filterByProximity as filterSACHET } from '../service
 import { computeRiskScores, simulateWeather } from '../services/riskEngine.js';
 import { getFallbackForecast } from '../services/forecastFallback.js';
 import { assessRegion } from '../services/regionalEngine.js';
-import { assessHybrid } from '../services/hybridAi.js';
+import { assessHybrid, isInsideIndiaEnvelope } from '../services/hybridAi.js';
 import { getHazardWeather, getWeather } from '../services/openMeteo.js';
 
 const router = express.Router();
@@ -131,8 +131,9 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       ml: { name: 'SkyGuard ML (India v2)', status: hybrid.available ? 'healthy' : 'fallback', mode: hybrid.mode },
     };
 
+    const mlWarmingFallback = isInsideIndiaEnvelope(lat, lon) && !hybrid.available;
     const hasDegradedProvider = Object.values(providerHealth).some((p) => p.status === 'degraded');
-    if (hasDegradedProvider || riskResult.meta.incomplete || regional.status === 'unavailable') {
+    if (hasDegradedProvider || riskResult.meta.incomplete || regional.status === 'unavailable' || mlWarmingFallback) {
       res.setHeader('Cache-Control', 'no-store');
       res.locals.skipCache = true;
     }

@@ -7,6 +7,12 @@ import {
   extractMlHistoryWindow,
   isInsideIndiaEnvelope,
 } from '../src/services/hybridAi.js';
+import {
+  distributeRainfall24h,
+  SIMULATOR_PRESETS,
+  simulateAllRegions,
+} from '../../client/src/utils/disasterSimulator.js';
+
 import { config } from '../src/config.js';
 
 function makeOpenMeteoSample(hoursCount = 32, anchorIndex = 23) {
@@ -136,4 +142,23 @@ test('buildRuleFallback handles out-of-envelope locations cleanly', () => {
   assert.equal(res.status, 'fallback');
   assert.equal(res.available, false);
   assert.equal(res.regionalExposure.type, 'general');
+});
+
+test('Phase 7 simulator differentiates uniform vs concentrated rainfall and 4 regions offline', () => {
+  const uni = distributeRainfall24h(120, 'uniform');
+  const conc = distributeRainfall24h(120, 'concentrated');
+  assert.equal(uni.total24hRain, 120);
+  assert.equal(conc.total24hRain, 120);
+  assert.ok(conc.peakHourRain > uni.peakHourRain * 4);
+  assert.ok(conc.peak6hRain > uni.peak6hRain * 2.5);
+
+  assert.equal(SIMULATOR_PRESETS.length, 4);
+  const res = simulateAllRegions(SIMULATOR_PRESETS[3].inputs); // Arid dust squall
+  assert.equal(res.mode, 'offline-isolated-simulation');
+  assert.equal(res.regions.length, 4);
+  const jaisalmer = res.regions.find((r) => r.id === 'jaisalmer');
+  const kochi = res.regions.find((r) => r.id === 'kochi');
+  assert.ok(jaisalmer && kochi);
+  assert.ok(jaisalmer.hazards.some((h) => h.id === 'dust' && h.severity === 'high'));
+  assert.ok(jaisalmer.cascades.length > 0 && jaisalmer.recommendations.length > 0);
 });
