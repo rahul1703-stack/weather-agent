@@ -238,7 +238,7 @@ async function run() {
     await client.waitFor("document.body.innerText.includes('Intelligence dashboard')");
     await client.waitFor("document.body.innerText.includes('Live ML (india-v2)')", 65000);
     const summary = await client.eval(`({
-      history: document.querySelector('[aria-label="India weather history"] select')?.options.length,
+      history: document.querySelector('[aria-label="India weather history"] optgroup')?.children.length,
       source: document.body.innerText.match(/Source: (Node|Python FastAPI)[^\\n]*/)?.[0],
       nav: [...document.querySelectorAll('.nimbus-label')].map(el => el.textContent),
       reduced: matchMedia('(prefers-reduced-motion: reduce)').matches

@@ -15,7 +15,6 @@ import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
 import { useSavedLocationHazards } from '../../hooks/useSavedLocationHazards';
 import { REGIONAL_PROFILES_META, locationCoordKey } from '../../utils/mapIntelligence';
-import LiquidGlass from '../ui/LiquidGlass';
 
 /**
  * LocationsDrawer — Slide-over saved cities manager with live geocoding search
@@ -101,15 +100,8 @@ export default function LocationsDrawer({ isOpen, onClose }) {
         aria-hidden="true"
       />
 
-      <LiquidGlass
-        radius={24}
-        bezel={26}
-        strength={48}
-        blur={0.8}
-        className="relative z-10 w-full max-w-sm h-full overflow-hidden"
-        style={{ height: '100%' }}
-      >
-        <aside className="w-full h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden">
+      <div className="readable-overlay relative z-10 w-full max-w-sm h-full overflow-hidden rounded-3xl">
+        <aside className="saved-panel w-full h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden">
         <div
           className="px-5 py-4 flex items-center justify-between border-b"
           style={{ borderColor: 'var(--border-hairline)' }}
@@ -368,7 +360,7 @@ export default function LocationsDrawer({ isOpen, onClose }) {
           </button>
         </div>
         </aside>
-      </LiquidGlass>
+      </div>
     </div>
   );
 }

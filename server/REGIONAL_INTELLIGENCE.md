@@ -16,7 +16,7 @@ Pilot centres and exposures are project assumptions from the SkyGuard plan. A 10
 
 Elsewhere, locations with country_code IN use the selected coordinates for the four common rules and conditional waterlogging, snow and dust checks. Grid elevation of at least 1,000 m also enables a conditional slope check. These checks reuse the pilot thresholds as screening assumptions. Local drainage, soil, slopes and dust sources remain unverified. Other locations use the four common rules.
 
-India weather history is a separate 2020–2023 ERA5 reference for one point per state and union territory. The selector changes only the reference chart. Neither the reference city nor the offline models supply live scores.
+India weather history uses 2020–2023 ERA5 data for the selected coordinates. The browser requests daily rainfall totals and mean temperatures from Open-Meteo unless the coordinates match a bundled reference point. Calendar months need at least three complete years. The 36 reference cities remain available for comparison. Changing the history selector leaves the live assessment unchanged.
 
 ## Rule reference
 

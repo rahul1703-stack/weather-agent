@@ -1063,10 +1063,26 @@ html[data-sky-tone="dark"] .horizon-readability-scrim {
 }
 
 @media (max-width: 780px) {
+  .saved-panel {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
   .brief-stack {
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
     right: 16px;
   }
+}
+
+.readable-overlay {
+  --text-primary: var(--sg-fg);
+  --text-secondary: var(--sg-dim);
+  --text-tertiary: var(--sg-dim);
+  background: var(--sg-menu);
+  background: color-mix(in srgb, var(--sg-menu) 91%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  backdrop-filter: blur(22px) saturate(120%);
+  border: 1px solid var(--sg-outline);
+  box-shadow: var(--shadow-overlay);
 }
 
 .brief-card {
