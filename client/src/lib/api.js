@@ -164,7 +164,7 @@ export async function fetchIntelligence(lat, lon, countryCode = '', signal) {
   try {
     const params = new URLSearchParams({
       latitude: lat, longitude: lon, timezone: 'Asia/Kolkata', current: 'temperature_2m',
-      past_hours: 24, forecast_hours: 25,
+      past_hours: 24, forecast_hours: 26,
       hourly: 'temperature_2m,relative_humidity_2m,pressure_msl,wind_speed_10m,rain,showers,snowfall,apparent_temperature,weather_code,wind_gusts_10m',
     });
     const timeout = AbortSignal.timeout(12000);
@@ -172,6 +172,13 @@ export async function fetchIntelligence(lat, lon, countryCode = '', signal) {
     const response = await fetch('https://api.open-meteo.com/v1/forecast?' + params, { signal: requestSignal });
     if (!response.ok) return result;
     const weather = await response.json();
+    // Open-Meteo can anchor the hourly block one row earlier during the
+    // first half of an IST hour. Align by the local timestamp before submission.
+    const anchor = weather.hourly.time.indexOf(weather.current.time.slice(0, 13) + ':00');
+    if (anchor < 24 || anchor + 24 >= weather.hourly.time.length) return result;
+    for (const key of Object.keys(weather.hourly)) {
+      weather.hourly[key] = weather.hourly[key].slice(anchor - 24, anchor + 25);
+    }
     const recovery = await fetch(API_BASE_URL + '/intelligence/window', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: requestSignal,
       body: JSON.stringify({ lat, lon, country_code: 'IN', weather }),
