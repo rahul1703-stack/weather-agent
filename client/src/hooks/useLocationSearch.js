@@ -26,6 +26,7 @@ export function useLocationSearch() {
     }
 
     let isCurrentRequest = true;
+    setResults([]);
     setLoading(true);
     setError(null);
     debounceRef.current = setTimeout(async () => {

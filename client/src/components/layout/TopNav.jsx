@@ -17,12 +17,7 @@ import {
 import useAppStore from '../../stores/appStore';
 import { useLocationSearch } from '../../hooks/useLocationSearch';
 
-const MOBILE_NAV_QUERY = '(max-width: 780px)';
-
-/**
- * TopNavDesktop — SkyGuard desktop/tablet fixed navigation bar (`>= 781px`).
- */
-function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
+function TopNav({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = false }) {
   const activeView = useAppStore((s) => s.activeView);
   const setActiveView = useAppStore((s) => s.setActiveView);
   const units = useAppStore((s) => s.units);
@@ -31,7 +26,7 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
   const savedCount = useAppStore((s) => s.savedLocations.length);
   const openAssistant = useAppStore((s) => s.openAssistant);
 
-  const { query, setQuery, results, loading, clear } = useLocationSearch();
+  const { query, setQuery, results, loading, error, clear } = useLocationSearch();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState(-1);
   const [isMac] = useState(() =>
@@ -66,13 +61,20 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
         setHighlightedIdx(-1);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
   }, []);
+
+  useEffect(() => {
+    setDropdownOpen(false);
+    inputRef.current?.blur();
+  }, [activeView]);
 
   const handleSelect = (place) => {
     if (!place) return;
     setLocation(place);
+    if (activeView === 'settings' || activeView === 'simulator') setActiveView('dashboard');
+    window.scrollTo({ top: 0, behavior: 'instant' });
     clear();
     setDropdownOpen(false);
     setHighlightedIdx(-1);
@@ -95,7 +97,7 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
   };
 
   return (
-    <div className="sg-desktop-header">
+    <div className="sg-top-header" data-search-open={dropdownOpen}>
       <header className="sg-header" aria-label="Primary navigation">
         <button
           type="button"
@@ -172,7 +174,8 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
             <LuSearch size={18} strokeWidth={1.8} aria-hidden="true" />
             <input
               ref={inputRef}
-              type="text"
+              type="search"
+              enterKeyHint="search"
               role="combobox"
               value={query}
               onFocus={() => setDropdownOpen(true)}
@@ -182,8 +185,8 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
                 setHighlightedIdx(-1);
               }}
               onKeyDown={handleSearchKeyDown}
-              placeholder="Search city or coordinates"
-              aria-label="Search city or coordinates"
+              placeholder="Search cities"
+              aria-label="Search cities"
               aria-autocomplete="list"
               aria-expanded={dropdownOpen && (results.length > 0 || loading)}
               aria-controls="sg-search-results"
@@ -208,6 +211,11 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
             )}
           </form>
 
+          {dropdownOpen && query.trim().length >= 2 && !loading && !results.length && (
+            <div role="status" className="sg-results">
+              <div className="sg-notice">{error ? 'Search unavailable. Try again.' : 'No matching cities found.'}</div>
+            </div>
+          )}
           {dropdownOpen && (results.length > 0 || loading) && (
             <div id="sg-search-results" className="sg-results" role="listbox" aria-label="Locations">
               {loading && results.length === 0 ? (
@@ -248,10 +256,16 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
           </button>
           <button
             type="button"
-            onClick={onLocateGPS}
+            onClick={() => {
+              clear();
+              setDropdownOpen(false);
+              if (activeView === 'settings' || activeView === 'simulator') setActiveView('dashboard');
+              window.scrollTo({ top: 0, behavior: 'instant' });
+              onLocateGPS();
+            }}
             title="Use current location"
             aria-label="Use current location"
-            className="sg-action-btn"
+            className="sg-action-btn sg-locate"
           >
             <LuCrosshair size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
@@ -296,24 +310,4 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
   );
 }
 
-/**
- * Gated by the `(max-width: 780px)` media query so mobile viewports never mount
- * desktop navigation listeners or location search hooks.
- */
-const TopNav = memo(function TopNav(props) {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia(MOBILE_NAV_QUERY).matches
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia(MOBILE_NAV_QUERY);
-    const onChange = (e) => setIsMobile(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  if (isMobile) return null;
-  return <TopNavDesktop {...props} />;
-});
-
-export default TopNav;
+export default memo(TopNav);

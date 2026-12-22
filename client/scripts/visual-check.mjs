@@ -300,6 +300,18 @@ async function run() {
     await client.eval("[...document.querySelectorAll('button')].find(b=>b.innerText==='Open simulator').click()");
     await client.waitFor("document.body.innerText.includes('Environmental scenario controls')");
     await capture('simulator-small');
+    await click('[data-tab="Settings"]');
+    await client.waitFor("document.querySelector('.unit-settings')");
+    await capture('settings-small');
+    const settings = await client.eval(`({
+      searchVisible: document.querySelector('[role=combobox]')?.getBoundingClientRect().width > 0,
+      groups: document.querySelectorAll('.unit-row [role=group]').length,
+      saved: document.querySelector('main').innerText.includes('Saved locations'),
+      animation: getComputedStyle(document.querySelector('main')).animationName
+    })`);
+    if (!settings.searchVisible || settings.groups !== 4 || settings.saved || settings.animation !== 'none') {
+      throw new Error(JSON.stringify(settings));
+    }
     if (client.exceptions.length) throw new Error(client.exceptions.join(' '));
     console.log(JSON.stringify({checks, summary, out:args.out, consoleErrors:client.consoleErrors.length}));
   } finally {

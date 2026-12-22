@@ -164,6 +164,10 @@ function App() {
     setSkyTone(skyTone);
   }, [skyTone, skyState, setSkyTone]);
 
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activeView]);
+
   const atmosphereCue = useMemo(
     () =>
       getAtmosphereCue({
@@ -235,7 +239,7 @@ function App() {
           />
         </div>
 
-        <main
+        <main key={activeView}
           className="sg-main-shell relative z-10"
           style={
             pullDistance > 0 || refreshStatus === 'dissolving'
