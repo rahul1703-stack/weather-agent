@@ -21,6 +21,7 @@ export async function getFallbackForecast(lat, lon, units) {
   const days = daily?.daily || [];
   return {
     source: 'accuweather',
+    timezone: location.timezone,
     current: {
       temperature_2m: current.temp, apparent_temperature: current.realFeel,
       relative_humidity_2m: current.humidity, dew_point_2m: current.dewPoint,
@@ -32,6 +33,8 @@ export async function getFallbackForecast(lat, lon, units) {
     },
     hourly: {
       ...columns(hours, { time: 'dateTime', temperature_2m: 'temp', relative_humidity_2m: 'relativeHumidity', precipitation_probability: 'precipProb', wind_speed_10m: 'windSpeed', wind_direction_10m: 'windDirection', uv_index: 'uvIndex', cloud_cover: 'cloudCover' }),
+      ...columns(hours, { apparent_temperature: 'realFeel', wind_gusts_10m: 'windGust' }),
+      ...(metric ? columns(hours, { precipitation: 'precipitation', rain: 'rain', snowfall: 'snow' }) : {}),
       weather_code: hours.map(h => codes[h.weatherIcon] ?? null),
     },
     daily: {

@@ -188,6 +188,7 @@ export async function getLocationKey(lat, lon, options = {}) {
       if (!data?.Key) return null;
       return {
         key: data.Key,
+        timezone: data.TimeZone?.Name ?? null,
         localizedName: data.LocalizedName,
         englishName: data.EnglishName,
         country: data.Country?.LocalizedName,
@@ -311,6 +312,10 @@ export async function get72HourForecast(locationKey, metric = true, options = {}
         dateTime: hour.DateTime,
         weatherIcon: hour.WeatherIcon ?? null,
         temp: hour.Temperature?.Value ?? null,
+        // Use measured depths only. Precipitation probability is a separate quantity.
+        precipitation: hour.TotalLiquid?.Unit === 'mm' ? hour.TotalLiquid.Value : null,
+        rain: hour.Rain?.Unit === 'mm' ? hour.Rain.Value : null,
+        snow: hour.Snow?.Unit === 'cm' ? hour.Snow.Value : null,
         realFeel: hour.RealFeelTemperature?.Value ?? null,
         realFeelShade: hour.RealFeelTemperatureShade?.Value ?? null,
         phrase: hour.IconPhrase || null,

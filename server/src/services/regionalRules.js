@@ -109,18 +109,22 @@ export function factorsAt(hours, i) {
 export function evaluateRule(id, rule, factors) {
   const inputs = [...Object.keys(rule.thresholds), ...(rule.requires ?? [])];
   const missing = inputs.filter(key => !Number.isFinite(factors[key]));
-  if (missing.length) return { severity: 'unknown', missing };
+  const unknown = { severity: 'unknown', missing };
+  // A gate is mandatory. A known threshold crossing can still establish a
+  // lower bound when another measurement (e.g. earlier rain) is missing.
+  if (rule.requires?.some(key => missing.includes(key))) return unknown;
 
   let rank = 0;
   let trigger = null;
   for (const [field, cuts] of Object.entries(rule.thresholds)) {
+    if (missing.includes(field)) continue;
     const candidate = cuts.filter(limit => factors[field] >= limit).length;
     if (candidate > rank) {
       rank = candidate;
       trigger = { field, value: factors[field], threshold: cuts[rank - 1] };
     }
   }
-  const low = { severity: 'low' };
+  const low = missing.length ? unknown : { severity: 'low' };
   if (id === 'storm') {
     // WMO 95 means thunderstorms, 96 and 99 include hail.
     const storm = { 95: 1, 96: 2, 99: 3 }[factors.code];
@@ -132,5 +136,6 @@ export function evaluateRule(id, rule, factors) {
   }
   if (id === 'snow' && factors.temperature > 2) return low;
   if (id === 'dust' && (factors.humidity > 35 || factors.rain > 0)) return low;
-  return trigger ? { severity: levels[rank], trigger } : low;
+  if (!trigger) return low;
+  return { severity: levels[rank], trigger, ...(missing.length && { missing }) };
 }

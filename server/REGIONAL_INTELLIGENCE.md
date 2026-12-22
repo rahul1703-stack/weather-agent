@@ -6,7 +6,7 @@ The Intelligence view shows an experimental 24-hour weather outlook above the ex
 
 GET /api/hazards accepts lat, lon and country_code as before. The additional regional object includes the profile, source, local forecast time, coverage, 24 hourly intervals, per-rule summaries, contributing inputs, conditional impact edges and preparedness guidance. The primary hazard is the highest severity with the earliest peak. Ties retain rule order. A low outlook produces no impact chains. An unavailable outlook has no primary hazard. Missing input names are retained per assessment.
 
-The hazards route requests metric data with 24 hours of model history and 48 forecast hours. The normal weather request is the fallback if the history query fails. Both use a five-minute upstream cache. Forecast, saved observations, training labels and the simulator use their original paths.
+The hazards route requests metric data with 24 hours of model history and 48 forecast hours. If the history query fails, the service tries the regular forecast and then the same metric AccuWeather backup used by Forecast. The outlook identifies the active source. AccuWeather supplies combined rain and may lack the history needed for early rolling totals. Both use a five-minute upstream cache. Forecast, saved observations, training labels and the simulator use their original paths.
 
 The [Open-Meteo variable definitions](https://open-meteo.com/en/docs) distinguish liquid rain and showers from snowfall. The adapter sums rain and showers in mm and converts snow depth from cm to mm. It never treats snow depth as liquid rain. Gusts and precipitation refer to the hour ending at the sample time. Temperature and sustained wind are samples at that time. Hour one begins at the selected location's current clock hour, including its elapsed minutes. Trailing windows combine model history and forecast values, not station observations. Local clock timestamps have no UTC offset. The pilot zone has no daylight saving transitions. Elsewhere a missing clock hour produces missing inputs and a repeated clock hour uses its last occurrence.
 
@@ -16,7 +16,7 @@ Pilot centres and exposures are project assumptions from the SkyGuard plan. A 10
 
 ## Rule reference
 
-Each row gives inclusive lower bounds for moderate, elevated and high, in that order. The rule takes the highest level reached across its inputs. Below all cutoffs the level is low. Missing required measurements make that rule unknown. A partial outlook uses only the known rules and hours. Look for the trigger and threshold next to each active hazard. These are prototype screening rules. No score is a probability or an official warning.
+Each row gives inclusive lower bounds for moderate, elevated and high, in that order. The rule takes the highest level reached across its inputs. Below all cutoffs the level is low. Missing required conditions make that rule unknown. When a known measurement already crosses a threshold, the outlook can show that level as a lower bound while flagging other missing measurements. A partial outlook uses only the known rules and hours. Look for the trigger and threshold next to each active hazard. These are prototype screening rules. No score is a probability or an official warning.
 
 | Scope | Rule | Inputs and thresholds | Interpretation and limits |
 |---|---|---|---|

@@ -136,6 +136,7 @@ function HazardsFeedCard({ hazardData, isError, refetch }) {
   const tierName = hazardData.overallTier?.name || 'Unknown';
   const incomplete = hazardData.meta?.incomplete;
   const tierColor = incomplete && tierName === 'Green' ? 'var(--text-secondary)' : TIER_COLORS[tierName] || 'var(--text-secondary)';
+  const provider = hazardData.providerHealth?.weather;
   const unavailable = Object.values(hazardData.providerHealth ?? {}).filter(p => p.status === 'degraded').map(p => p.name);
   const missing = CATEGORIES.filter(({ key }) => categoryTiers[key]?.score == null).map(c => c.label);
 
@@ -164,10 +165,11 @@ function HazardsFeedCard({ hazardData, isError, refetch }) {
 
         <div className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
           <p>The estimate uses the highest available category score. Regional advisories are shown separately.</p>
+          {provider?.status === 'healthy' && <p>Weather source: {provider.name}{provider.name === 'AccuWeather' && ' (backup)'}</p>}
           {incomplete && (
             <div role="status" className="mt-2">
-              <strong>Coverage is incomplete.</strong>
-              {unavailable.length > 0 && <p>Unavailable sources include {unavailable.join(', ')}.</p>}
+              <strong>{missing.length ? 'Some scores lack measurements.' : 'Some event feeds did not respond.'}</strong>
+              {unavailable.length > 0 && <p>Could not retrieve {unavailable.join(', ')}.</p>}
               {missing.length > 0 && <p>Missing data for {missing.join(', ')}.</p>}
               {refetch && <button type="button" onClick={() => refetch()} className="underline cursor-pointer">Retry feeds</button>}
             </div>

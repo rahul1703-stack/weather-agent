@@ -29,9 +29,10 @@ function impactGraph(active, rules) {
 export function assessRegion(weather, lat, lon) {
   const profile = regionalProfile(lat, lon);
   const data = normalizeRegionalWeather(weather);
+  const accu = weather?.source === 'accuweather';
   const base = {
-    profile, version: 'regional-v1', experimental: true, source: 'Open-Meteo',
-    sourceUrl: 'https://open-meteo.com/en/docs',
+    profile, version: 'regional-v1', experimental: true, source: accu ? 'AccuWeather' : 'Open-Meteo',
+    sourceUrl: accu ? 'https://www.accuweather.com/' : 'https://open-meteo.com/en/docs',
   };
   if (!data) return { ...base, status: 'unavailable', timeline: [], severity: 'unknown' };
 
@@ -58,7 +59,7 @@ export function assessRegion(weather, lat, lon) {
     hazards[a].peakHour - hazards[b].peakHour);
   const coverage = ids.map(id => hazards[id].availableHours);
   const status = Math.max(...coverage) === 0 ? 'unavailable'
-    : Math.min(...coverage) < 24 ? 'partial' : 'complete';
+    : ids.some(id => hazards[id].missing.length) ? 'partial' : 'complete';
   const severity = active.length ? hazards[active[0]].severity : status === 'unavailable' ? 'unknown' : 'low';
   const briefing = active.map(id => {
     const hour = timeline[hazards[id].peakHour];

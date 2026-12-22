@@ -102,8 +102,17 @@ function scoreFlood(weather, isIndia = false) {
   const stamp = weather?.current?.time;
   const hour = typeof stamp === 'string' && stamp.slice(0, 13);
   if (!hour || !Array.isArray(time) || !Array.isArray(precipitation)) return null;
-  const start = time.findIndex(t => typeof t === 'string' && t.slice(0, 13) === hour);
+  // AccuWeather starts with the next hour. Require a contiguous 24-hour window.
+  const offset = weather.source === 'accuweather' ? 1 : 0;
+  const anchor = Date.parse(hour + ':00Z');
+  if (!Number.isFinite(anchor)) return null;
+  const expected = i => new Date(anchor + (i + offset) * 3600000).toISOString().slice(0, 13);
+  const first = expected(0);
+  const start = time.findIndex(t => typeof t === 'string' && t.slice(0, 13) === first);
   if (start < 0 || time.length < start + 24) return null;
+  for (let i = 0; i < 24; i++) {
+    if (time[start + i]?.slice(0, 13) !== expected(i)) return null;
+  }
   const window = precipitation.slice(start, start + 24);
   if (window.length !== 24 || !window.every(Number.isFinite)) return null;
 

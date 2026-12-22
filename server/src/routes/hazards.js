@@ -14,10 +14,25 @@ import { fetchUSGSEarthquakes, filterByProximity as filterUSGS } from '../servic
 import { fetchGDACSAlerts, filterByProximity as filterGDACS } from '../services/hazards/gdacs.js';
 import { fetchSACHETAlerts, filterByProximity as filterSACHET } from '../services/hazards/sachet.js';
 import { computeRiskScores, simulateWeather } from '../services/riskEngine.js';
+import { getFallbackForecast } from '../services/forecastFallback.js';
 import { assessRegion } from '../services/regionalEngine.js';
 import { getHazardWeather, getWeather } from '../services/openMeteo.js';
 
 const router = express.Router();
+
+// Prefer the extended forecast. Reuse the regular forecast cache and the same
+// metric backup as /weather if the extended request fails.
+async function loadHazardWeather(lat, lon) {
+  for (const load of [getHazardWeather, getWeather, getFallbackForecast]) {
+    try {
+      const weather = await load(lat, lon, 'metric');
+      if (Number.isFinite(weather?.current?.temperature_2m) || weather?.hourly?.time?.length) return weather;
+    } catch (error) {
+      logger.warn(`Hazard weather request failed (${load.name}): ${error.message}`);
+    }
+  }
+  return null;
+}
 
 /**
  * GET /api/hazards?lat=XX.XX&lon=XX.XX&country_code=IN
@@ -58,7 +73,7 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       isIndia
         ? fetchProvider(() => cache.getOrFetch('upstream:hazards:sachet', GLOBAL_HAZARD_TTL_MS, fetchSACHETAlerts), 'SACHET')
         : Promise.resolve({ data: [], status: 'inactive' }),
-      getHazardWeather(lat, lon).catch(() => getWeather(lat, lon, 'metric')).catch(() => null),
+      loadHazardWeather(lat, lon),
     ]);
 
     // Filter by proximity to user location
@@ -102,7 +117,10 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
 
     // Per-provider freshness & health metadata
     const providerHealth = {
-      weather: { name: 'Open-Meteo', status: weather?.current && weather?.hourly ? 'healthy' : 'degraded' },
+      weather: {
+        name: weather?.source === 'accuweather' ? 'AccuWeather' : 'Open-Meteo',
+        status: weather?.current && weather?.hourly?.time?.length ? 'healthy' : 'degraded',
+      },
       eonet: { name: 'NASA EONET', status: eonetRes.status, count: eonetNearby.length, fetchedAt: nowIso, ...(eonetRes.error ? { error: eonetRes.error } : {}) },
       usgs: { name: 'USGS Earthquakes', status: usgsRes.status, count: usgsNearby.length, fetchedAt: nowIso, ...(usgsRes.error ? { error: usgsRes.error } : {}) },
       gdacs: { name: 'GDACS Alerts', status: gdacsRes.status, count: gdacsNearby.length, fetchedAt: nowIso, ...(gdacsRes.error ? { error: gdacsRes.error } : {}) },

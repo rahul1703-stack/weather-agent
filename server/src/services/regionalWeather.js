@@ -18,7 +18,7 @@ export function regionalProfile(lat, lon) {
   }
   return {
     type: 'general', name: 'General forecast',
-    exposure: 'No regional profile is available here. Only weather-based rules apply.',
+    exposure: 'General outlook for rainfall, heat, wind and thunderstorms. Local terrain and drainage are outside this assessment.',
   };
 }
 
@@ -26,11 +26,13 @@ export function regionalProfile(lat, lon) {
 // Look up timestamps explicitly so missing rows never shift the forecast.
 export function normalizeRegionalWeather(weather) {
   const hourly = weather?.hourly;
-  const stamp = weather?.current?.time;
+  const accu = weather?.source === 'accuweather';
+  // Keep the provider's local wall time, including for ISO timestamps with offsets.
+  const stamp = weather?.current?.time?.slice(0, 16);
   if (!Array.isArray(hourly?.time) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(stamp)) return null;
   const anchor = Date.parse(stamp.slice(0, 13) + ':00Z');
   if (!Number.isFinite(anchor)) return null;
-  const indices = new Map(hourly.time.map((t, i) => [t, i]));
+  const indices = new Map(hourly.time.map((t, i) => [t?.slice(0, 16), i]));
   const units = weather.hourly_units ?? {};
   function read(field, index, expected) {
     if (index == null) return null;
@@ -52,7 +54,8 @@ export function normalizeRegionalWeather(weather) {
     const snow = read('snowfall', index, 'cm');
     return {
       time,
-      rain: rain != null && showers != null ? rain + showers : null,
+      // AccuWeather reports combined liquid rain. Open-Meteo separates showers.
+      rain: accu ? rain : (rain != null && showers != null ? rain + showers : null),
       snow: snow == null ? null : snow * 10,
       temperature: read('temperature_2m', index, '°C'),
       apparent: read('apparent_temperature', index, '°C'),

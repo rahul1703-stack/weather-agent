@@ -125,7 +125,7 @@ function HeroHorizon({ current, daily, hourly, location, units, hazardData, isHa
   const score = hazardData?.overallScore;
   const riskSummary = !hazardData
     ? (isHazardsError ? 'Hazard data unavailable' : 'Checking hazards...')
-    : score == null ? 'Risk unknown'
+    : score == null ? 'Risk unknown - check sources'
     : hazardData.meta?.incomplete ? `Partial estimate ${score}/100`
     : `Estimated risk ${tierName} (${score}/100)`;
 

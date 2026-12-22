@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
 import hazards from '../src/routes/hazards.js';
+import { config } from '../src/config.js';
+import { cache } from '../src/middleware/cache.js';
 import { filterByProximity } from '../src/services/hazards/sachet.js';
 import { computeRiskScores } from '../src/services/riskEngine.js';
 import { getWeather } from '../src/services/openMeteo.js';
@@ -128,6 +130,52 @@ test('hourly requests include hazard fields while retaining unit preferences', a
     return Response.json(forecast());
   });
   await getWeather(10, 76, 'imperial');
+});
+
+test('an Open-Meteo outage uses metric AccuWeather without inventing rainfall history', async t => {
+  const originalKey = config.apiKeys.accuWeather;
+  config.apiKeys.accuWeather = 'test-only';
+  t.after(() => { config.apiKeys.accuWeather = originalKey; cache.clear(); });
+  for (const feed of ['eonet', 'usgs', 'gdacs', 'sachet']) {
+    cache.set('upstream:hazards:' + feed, [], 60000);
+  }
+  const app = express();
+  app.use('/api/hazards', hazards);
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const request = globalThis.fetch;
+  const metric = Value => ({ Metric: { Value } });
+  const local = hour => new Date(Date.UTC(2026, 0, 1, hour)).toISOString().slice(0, 19) + '+05:30';
+  t.mock.method(globalThis, 'fetch', async url => {
+    const { hostname, pathname } = new URL(url);
+    if (hostname === 'api.open-meteo.com') return new Response(null, { status: 429 });
+    assert.equal(hostname, 'dataservice.accuweather.com');
+    if (pathname.startsWith('/locations/')) return Response.json({ Key: 'test-city', TimeZone: { Name: 'Asia/Kolkata' } });
+    if (pathname.startsWith('/currentconditions/')) return Response.json([{
+      LocalObservationDateTime: local(20), Temperature: metric(22), RealFeelTemperature: metric(23),
+      Pressure: metric(1012), Wind: { Speed: metric(5) }, WindGust: { Speed: metric(9) },
+      RelativeHumidity: 60, WeatherIcon: 1,
+    }]);
+    if (pathname.includes('/hourly/')) return Response.json(Array.from({ length: 24 }, (_, i) => ({
+      DateTime: local(21 + i), Temperature: { Value: 22 }, RealFeelTemperature: { Value: 23 },
+      Wind: { Speed: { Value: 5 } }, WindGust: { Speed: { Value: 9 } }, WeatherIcon: 1,
+      TotalLiquid: { Value: i ? 0 : 20, Unit: 'mm' }, Rain: { Value: i ? 0 : 20, Unit: 'mm' },
+    })));
+    return Response.json({ DailyForecasts: [] });
+  });
+  const response = await request('http://127.0.0.1:' + server.address().port + '/api/hazards?lat=28.6139&lon=77.209&country_code=IN');
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.providerHealth.weather.name, 'AccuWeather');
+  assert.equal(result.regional.source, 'AccuWeather');
+  assert.equal(result.regional.status, 'partial');
+  assert.equal(result.regional.timeline.length, 24);
+  assert.equal(result.regional.timeline[0].assessments.rain.severity, 'elevated');
+  assert.equal(result.regional.timeline[0].factors.rain24, null);
+  assert.equal(result.regional.timeline[23].factors.rain24, 20);
+  assert.equal(result.riskScores.flood, 15);
+  assert.ok(Object.values(result.riskScores).every(Number.isFinite));
 });
 
 test('simulator validates ranges and returns only hypothetical scores', async t => {

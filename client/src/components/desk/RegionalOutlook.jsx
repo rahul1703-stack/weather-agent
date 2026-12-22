@@ -68,6 +68,7 @@ export default function RegionalOutlook({ data }) {
   const measurement = useMeasurement();
   const { profile, hazards, status, severity: level } = data;
   const unavailable = status === 'unavailable';
+  const gaps = [...new Set(Object.values(hazards ?? {}).flatMap(rule => rule.missing ?? []))];
   return (
     <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
       <section className="desk-panel p-5 flex flex-col gap-3 text-sm" aria-label="Regional outlook">
@@ -75,17 +76,16 @@ export default function RegionalOutlook({ data }) {
           <h2 className="font-display font-semibold flex items-center gap-2">
             <LuChartNoAxesColumn aria-hidden="true" /> 24-hour weather outlook
           </h2>
-          <span className="text-xs font-medium">Experimental · {unavailable ? 'Unavailable' : 'Peak ' + severity[level]}</span>
+          <span className="text-xs font-medium">{unavailable ? 'No hourly estimate' : 'Peak estimate ' + severity[level]}</span>
         </div>
         <p>
-          {profile.type !== 'general' && <strong>{profile.name} · {profile.type} pilot ({profile.radiusKm} km) — </strong>}
+          {profile.type === 'general' ? <strong>Weather-based assessment. </strong> : <strong>{profile.name} · {profile.type} pilot ({profile.radiusKm} km) — </strong>}
           {profile.exposure}
         </p>
-        {unavailable ? <p role="status">Hourly weather inputs are unavailable for this outlook.</p> : (
+        {unavailable ? <p role="status">The hourly forecast is missing. Check the source status below and retry the feeds.</p> : (
           <>
             {status === 'partial' && (
-              <p role="status">Partial coverage. Missing inputs affect {Object.values(hazards)
-                .filter(h => h.availableHours < 24).map(h => h.name).join(', ')}.</p>
+              <p role="status">Some hours lack {gaps.map(key => labels[key].toLowerCase()).join(', ')}. The outlook uses the available measurements.</p>
             )}
             {!data.primary && <p>No moderate or higher signals in the available hourly data.</p>}
             {data.briefing.map(item => {
@@ -106,8 +106,8 @@ export default function RegionalOutlook({ data }) {
             })}
             <HourlyRules data={data} measurement={measurement} />
             <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              <a href={safeHttpUrl(data.sourceUrl)} target="_blank" rel="noopener noreferrer" className="underline">Open-Meteo</a>
-              {' '}model estimates from {data.asOf.replace('T', ' ')} local time. These rules describe possible conditions.
+              <a href={safeHttpUrl(data.sourceUrl)} target="_blank" rel="noopener noreferrer" className="underline">{data.source}</a>
+              {' '}data as of {data.asOf.replace('T', ' ')} local time. SkyGuard uses experimental weather rules.
               Follow official advisories for instructions.
             </p>
           </>
