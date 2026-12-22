@@ -11,6 +11,7 @@ import marineRouter from './routes/marine.js';
 import accuWeatherRouter from './routes/accuWeather.js';
 import mapRouter from './routes/map.js';
 import collectorRouter from './routes/collector.js';
+import intelligenceRouter from './routes/intelligence.js';
 import { startDataCollector } from './services/dataCollector.js';
 
 const app = express();
@@ -60,6 +61,7 @@ app.use('/api/marine', marineRouter);
 app.use('/api/accuweather', accuWeatherRouter);
 app.use('/api/map', mapRouter);
 app.use('/api/collector', collectorRouter);
+app.use('/api/intelligence', intelligenceRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {

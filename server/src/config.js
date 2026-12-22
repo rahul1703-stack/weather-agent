@@ -16,6 +16,8 @@ export const config = {
     indianApi: process.env.INDIAN_API_KEY,
     accuWeather: process.env.ACCUWEATHER_API_KEY,
   },
+  mlServiceUrl: (process.env.ML_SERVICE_URL || 'http://127.0.0.1:8001').replace(/\/+$/, ''),
+  mlTimeoutMs: Math.max(500, Number(process.env.ML_TIMEOUT_MS || 2500)),
   cacheTTL: {
     weather: 600000,
     geocoding: 3600000,
@@ -23,5 +25,6 @@ export const config = {
     indianWeather: 600000,
     marine: 600000,
     accuWeather: 1800000,
+    ml: 300000,
   }
 };

@@ -109,6 +109,11 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prepare_input(raw, 13, 80)
 
+        # Half-hour UTC offset grids (e.g., IST +05:30 aligned hours) should predict cleanly
+        ist_raw = measurements(start="2024-06-01T00:30:00Z", n=24)
+        ist_res = prepare_input(ist_raw, 9.9312, 76.2673)
+        self.assertEqual(list(ist_res), FEATURES)
+
     def test_both_models_fit_only_supplied_training_rows(self):
         raw = measurements(n=500)
         raw.loc[::11, "rain"] = 5
@@ -206,6 +211,62 @@ class PipelineTests(unittest.TestCase):
                 self.assertTrue(svg.startswith("<svg ") and svg.endswith("</svg>"))
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
+
+    def test_fastapi_endpoints_roundtrip(self):
+        import api
+        from fastapi import HTTPException
+
+        orig_model = api.state.get("model")
+        orig_eval = api.state.get("evaluation")
+        try:
+            class StubModel:
+                meta = {
+                    "version": "stub-v1",
+                    "sklearn": sklearn.__version__,
+                    "target": {"next_hours": 6, "rain_mm_at_least": 1.0},
+                    "training_rows": 100,
+                    "locations": {"kochi": {}},
+                    "artifact_sha256": {},
+                }
+
+                def predict(self, hourly, lat, lon):
+                    return {
+                        "version": "stub-v1",
+                        "experimental": True,
+                        "location": {"latitude": lat, "longitude": lon},
+                        "as_of": "2024-06-01T05:30:00+05:30",
+                        "target_end": "2024-06-01T11:30:00+05:30",
+                        "target": self.meta["target"],
+                        "rain_probability": {"random_forest": 0.62, "logistic_regression": 0.55},
+                        "persistence_event": False,
+                        "nearest_training_site": "kochi",
+                        "distance_km": 0.0,
+                        "validation": "Local performance not established",
+                        "anomalies": {"rain": {"percentile": 80.0, "tail": "high", "level": "typical"}},
+                    }
+
+            api.state["model"] = StubModel()
+            api.state["evaluation"] = {"validation_tuned_thresholds": {"random_forest": 0.396}}
+            self.assertEqual(api.health()["status"], "ok")
+            meta = api.metadata()
+            self.assertEqual(meta["version"], "stub-v1")
+
+            req_data = {
+                "latitude": 9.9312,
+                "longitude": 76.2673,
+                "hourly": {k: [t.isoformat().replace("+00:00", "Z") for t in v] if k == "time" else v.tolist()
+                           for k, v in measurements("2024-06-01", n=24).items()},
+            }
+            resp = api.predict(api.PredictRequest(**req_data))
+            self.assertTrue(resp["ml_rain_signal"])
+            self.assertAlmostEqual(resp["threshold"], 0.396)
+
+            api.state["model"] = None
+            with self.assertRaises(HTTPException):
+                api.health()
+        finally:
+            api.state["model"] = orig_model
+            api.state["evaluation"] = orig_eval
 
 
 if __name__ == "__main__":

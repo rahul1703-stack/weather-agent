@@ -30,8 +30,13 @@ def clean_hourly(raw):
     """Reindex gaps before shifts and windows. Never interpolate future measurements."""
     frame = pd.DataFrame(raw)
     times = pd.to_datetime(frame.pop("time"), utc=True, errors="raise", format="mixed")
-    if times.isna().any() or (times != times.dt.floor("h")).any():
-        raise ValueError("Expected whole UTC hours")
+    if (
+        times.isna().any()
+        or (times != times.dt.floor("min")).any()
+        or not times.dt.minute.isin([0, 30]).all()
+        or times.dt.minute.nunique() != 1
+    ):
+        raise ValueError("Expected consistent hourly UTC instants")
     frame.index = pd.DatetimeIndex(times)
     frame = frame[list(FIELDS)].apply(pd.to_numeric, errors="coerce")
     if frame.index.has_duplicates:

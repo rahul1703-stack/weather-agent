@@ -16,6 +16,7 @@ import { fetchSACHETAlerts, filterByProximity as filterSACHET } from '../service
 import { computeRiskScores, simulateWeather } from '../services/riskEngine.js';
 import { getFallbackForecast } from '../services/forecastFallback.js';
 import { assessRegion } from '../services/regionalEngine.js';
+import { assessHybrid } from '../services/hybridAi.js';
 import { getHazardWeather, getWeather } from '../services/openMeteo.js';
 
 const router = express.Router();
@@ -107,6 +108,8 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       regional = assessRegion(null, lat, lon, countryCode);
     }
 
+    const hybrid = await assessHybrid(weather, regional, lat, lon, countryCode);
+
     // Build unified hazard events list for map
     const allHazards = [
       ...eonetNearby.map((e) => ({ ...e, sourceType: 'eonet' })),
@@ -125,6 +128,7 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       usgs: { name: 'USGS Earthquakes', status: usgsRes.status, count: usgsNearby.length, fetchedAt: nowIso, ...(usgsRes.error ? { error: usgsRes.error } : {}) },
       gdacs: { name: 'GDACS Alerts', status: gdacsRes.status, count: gdacsNearby.length, fetchedAt: nowIso, ...(gdacsRes.error ? { error: gdacsRes.error } : {}) },
       sachet: { name: 'NDMA SACHET', status: isIndia ? sachetRes.status : 'inactive', count: sachetNearby.length, fetchedAt: nowIso, ...(isIndia && sachetRes.error ? { error: sachetRes.error } : {}) },
+      ml: { name: 'SkyGuard ML (India v2)', status: hybrid.available ? 'healthy' : 'fallback', mode: hybrid.mode },
     };
 
     const hasDegradedProvider = Object.values(providerHealth).some((p) => p.status === 'degraded');
@@ -136,6 +140,7 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
     res.json({
       hazards: allHazards,
       regional,
+      hybrid,
       riskScores: riskResult.scores,
       categoryTiers: riskResult.categoryTiers,
       overallScore: riskResult.overallScore,

@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  assessHybrid,
+  buildHybridInsights,
+  buildRuleFallback,
+  extractMlHistoryWindow,
+  isInsideIndiaEnvelope,
+} from '../src/services/hybridAi.js';
+import { config } from '../src/config.js';
+
+function makeOpenMeteoSample(hoursCount = 32, anchorIndex = 23) {
+  const startLocalMs = Date.UTC(2025, 6, 15, 0, 0, 0);
+  const offsetSec = 19800; // +05:30 IST
+  const time = [];
+  const temperature_2m = [];
+  const relative_humidity_2m = [];
+  const pressure_msl = [];
+  const wind_speed_10m = [];
+  const rain = [];
+  const showers = [];
+  const precipitation_probability = [];
+
+  for (let i = 0; i < hoursCount; i++) {
+    const localMs = startLocalMs + i * 3600000;
+    time.push(new Date(localMs).toISOString().slice(0, 16));
+    temperature_2m.push(28 + (i % 4));
+    relative_humidity_2m.push(84);
+    pressure_msl.push(1004 - i * 0.1);
+    wind_speed_10m.push(14);
+    rain.push(i >= anchorIndex + 1 ? 1.5 : 0.2);
+    showers.push(0.1);
+    precipitation_probability.push(i >= anchorIndex + 1 ? 80 : 30);
+  }
+
+  return {
+    utc_offset_seconds: offsetSec,
+    current: { time: time[anchorIndex], temperature_2m: temperature_2m[anchorIndex] },
+    hourly_units: {
+      temperature_2m: '°C',
+      relative_humidity_2m: '%',
+      pressure_msl: 'hPa',
+      wind_speed_10m: 'km/h',
+      rain: 'mm',
+      showers: 'mm',
+    },
+    hourly: {
+      time,
+      temperature_2m,
+      relative_humidity_2m,
+      pressure_msl,
+      wind_speed_10m,
+      rain,
+      showers,
+      precipitation_probability,
+    },
+  };
+}
+
+test('isInsideIndiaEnvelope enforces 6..38N and 68..98E bounds', () => {
+  assert.equal(isInsideIndiaEnvelope(9.9312, 76.2673), true);
+  assert.equal(isInsideIndiaEnvelope(28.6139, 77.209), true);
+  assert.equal(isInsideIndiaEnvelope(51.5074, -0.1278), false);
+});
+
+test('extractMlHistoryWindow extracts 24 UTC hours ending at current hour', () => {
+  const weather = makeOpenMeteoSample();
+  const win = extractMlHistoryWindow(weather);
+  assert.ok(win);
+  assert.equal(win.time.length, 24);
+  assert.ok(win.time[23].endsWith('Z'));
+  assert.equal(win.rain[0], 0.3);
+
+  // Missing hour breaks 24h continuity and returns null
+  const broken = makeOpenMeteoSample();
+  broken.hourly.time[10] = '2099-01-01T00:00';
+  assert.equal(extractMlHistoryWindow(broken), null);
+});
+
+test('buildHybridInsights fuses ML probabilities, anomalies, and regional profile', () => {
+  const regional = {
+    severity: 'moderate',
+    profile: { name: 'Kochi', type: 'coastal', exposure: 'Low-lying coastal areas drain slowly.' },
+    timeline: Array.from({ length: 6 }, () => ({ severity: 'moderate' })),
+  };
+  const mlResult = {
+    version: 'india-v2',
+    experimental: true,
+    as_of: '2025-07-16T04:30:00+05:30',
+    target_end: '2025-07-16T10:30:00+05:30',
+    target: { next_hours: 6, rain_mm_at_least: 1.0 },
+    rain_probability: { random_forest: 0.82, logistic_regression: 0.74 },
+    persistence_event: true,
+    ml_rain_signal: true,
+    threshold: 0.396,
+    nearest_training_site: 'kochi',
+    distance_km: 0,
+    anomalies: { pressure_msl: { percentile: 2.1, tail: 'low', level: 'highly unusual' } },
+  };
+  const fused = buildHybridInsights({ mlResult, regional, lat: 9.9312, lon: 76.2673 });
+  assert.equal(fused.status, 'healthy');
+  assert.equal(fused.available, true);
+  assert.equal(fused.agreement, 'aligned-wet');
+  assert.equal(fused.combinedSeverity, 'high');
+  assert.equal(fused.insights.length, 3);
+});
+
+test('assessHybrid falls back cleanly when ML microservice is unavailable', async () => {
+  const origUrl = config.mlServiceUrl;
+  const origTimeout = config.mlTimeoutMs;
+  config.mlServiceUrl = 'http://127.0.0.1:59999';
+  config.mlTimeoutMs = 500;
+  try {
+    const weather = makeOpenMeteoSample();
+    const regional = {
+      severity: 'moderate',
+      profile: { name: 'Kochi', type: 'coastal', exposure: 'Low-lying coastal drainage.' },
+      timeline: Array.from({ length: 6 }, () => ({ severity: 'moderate', assessments: { rain: { severity: 'moderate' } } })),
+    };
+    const res = await assessHybrid(weather, regional, 9.9312, 76.2673, 'IN');
+    assert.equal(res.status, 'fallback');
+    assert.equal(res.available, false);
+    assert.equal(res.agreement, 'fallback-only');
+    assert.equal(res.sixHourRainfall.probability, 0.8);
+    assert.equal(res.regionalExposure.name, 'Kochi');
+  } finally {
+    config.mlServiceUrl = origUrl;
+    config.mlTimeoutMs = origTimeout;
+  }
+});
+
+test('buildRuleFallback handles out-of-envelope locations cleanly', () => {
+  const weather = makeOpenMeteoSample();
+  const regional = { severity: 'low', profile: { name: 'General forecast', type: 'general', exposure: 'General outlook.' }, timeline: [] };
+  const res = buildRuleFallback(weather, regional, 51.5, -0.1, 'Outside envelope');
+  assert.equal(res.status, 'fallback');
+  assert.equal(res.available, false);
+  assert.equal(res.regionalExposure.type, 'general');
+});
