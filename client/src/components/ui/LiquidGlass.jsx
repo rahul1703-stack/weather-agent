@@ -1,17 +1,28 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 
-const MAX_MAP_DIM = 360;
-const MAX_CACHE_ENTRIES = 48;
+const MAX_CACHE_ENTRIES = 36;
+const RESIZE_DEBOUNCE_MS = 100;
+const BASE_RIM_WIDTH = 6;
 const mapCache = new Map();
 
-function buildMaps(w, h, r, bezel) {
-  const scale = Math.min(1, MAX_MAP_DIM / Math.max(w, h));
+function getDevicePixelRatioCapped() {
+  if (typeof window === "undefined") return 1;
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+
+function clamp01(value) {
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
+function buildMaps(w, h, r, bezel, dpr = 1) {
+  const scale = Math.min(dpr || 1, 2);
   const cw = Math.max(4, Math.round(w * scale));
   const ch = Math.max(4, Math.round(h * scale));
   const cr = Math.min(r * scale, Math.min(cw, ch) / 2);
   const cbezel = Math.max(2, bezel * scale);
+  const rimWidth = BASE_RIM_WIDTH * scale;
 
-  const cacheKey = `${cw}x${ch}:${cr.toFixed(1)}:${cbezel.toFixed(1)}`;
+  const cacheKey = `${cw}x${ch}:${cr.toFixed(1)}:${cbezel.toFixed(1)}:${rimWidth.toFixed(1)}`;
   const cached = mapCache.get(cacheKey);
   if (cached) {
     mapCache.delete(cacheKey);
@@ -19,36 +30,50 @@ function buildMaps(w, h, r, bezel) {
     return cached;
   }
 
-  const mk = () => {
-    const c = document.createElement("canvas");
-    c.width = cw;
-    c.height = ch;
-    const ctx = c.getContext("2d");
-    return { c, ctx, img: ctx.createImageData(cw, ch) };
-  };
-  const D = mk();
-  const S = mk();
+  const dc = document.createElement("canvas");
+  dc.width = cw;
+  dc.height = ch;
+  const dctx = dc.getContext("2d");
+  dctx.fillStyle = "rgb(128,128,128)";
+  dctx.fillRect(0, 0, cw, ch);
+  const dImg = dctx.getImageData(0, 0, cw, ch);
+
+  const sc = document.createElement("canvas");
+  sc.width = cw;
+  sc.height = ch;
+  const sctx = sc.getContext("2d");
+  const sImg = sctx.createImageData(cw, ch);
+
   const hw = cw / 2;
   const hh = ch / 2;
 
-  // signed distance to rounded rect (negative inside)
+  // Signed distance to rounded rect (negative inside)
   const sdf = (x, y) => {
     const qx = Math.abs(x - hw) - (hw - cr);
     const qy = Math.abs(y - hh) - (hh - cr);
     return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - cr;
   };
   const L = [-0.707, -0.707]; // light from top-left
-  const rimWidth = Math.max(2.5, 6 * scale);
+  const edgeMargin = Math.ceil(cr + Math.max(cbezel, rimWidth)) + 2;
+  const canSkipInterior = cw > edgeMargin * 2 && ch > edgeMargin * 2;
 
   for (let y = 0; y < ch; y++) {
+    const inInnerBandY = canSkipInterior && y >= edgeMargin && y < ch - edgeMargin;
     for (let x = 0; x < cw; x++) {
+      if (inInnerBandY && x === edgeMargin) {
+        x = cw - edgeMargin - 1;
+        continue;
+      }
+
       const i = (y * cw + x) * 4;
       const dist = -sdf(x + 0.5, y + 0.5); // distance from edge, inward
       let R = 128;
       let G = 128;
       let A = 0;
-      if (dist >= 0 && (dist < cbezel || dist < rimWidth)) {
-        // compute outward normal once when pixel falls in bezel or rim
+
+      if (dist > -1 && (dist < cbezel || dist < rimWidth)) {
+        const coverage = clamp01(dist + 0.5);
+        // Outward normal from gradient of the SDF
         let nx = sdf(x + 1.5, y + 0.5) - sdf(x - 0.5, y + 0.5);
         let ny = sdf(x + 0.5, y + 1.5) - sdf(x + 0.5, y - 0.5);
         const len = Math.hypot(nx, ny) || 1;
@@ -56,30 +81,35 @@ function buildMaps(w, h, r, bezel) {
         ny /= len;
 
         if (dist < cbezel) {
-          const t = dist / cbezel; // 0 at edge, 1 inward
-          const mag = (1 - t) * (1 - t); // strongest at the edge
+          const t = clamp01(dist / cbezel); // 0 at edge, 1 inward
+          const mag = (1 - t) * (1 - t) * coverage; // strongest at the edge, anti-aliased
           R = 128 - nx * mag * 127; // sample inward = lens bend
           G = 128 - ny * mag * 127;
         }
         if (dist < rimWidth) {
           const d = nx * L[0] + ny * L[1];
           const dir = d > 0 ? d : -d * 0.4; // weaker counter-highlight
-          A = Math.pow(1 - dist / rimWidth, 1.5) * dir * 255 * 0.9;
+          const u = clamp01(dist / rimWidth);
+          const rimFalloff = 4 * u * (1 - u); // quadratic falloff fading smoothly on both sides
+          A = rimFalloff * coverage * dir * 255 * 0.9;
         }
       }
-      D.img.data[i] = R;
-      D.img.data[i + 1] = G;
-      D.img.data[i + 2] = 128;
-      D.img.data[i + 3] = 255;
-      S.img.data[i] = 255;
-      S.img.data[i + 1] = 255;
-      S.img.data[i + 2] = 255;
-      S.img.data[i + 3] = A;
+
+      dImg.data[i] = R;
+      dImg.data[i + 1] = G;
+      dImg.data[i + 2] = 128;
+      dImg.data[i + 3] = 255;
+      sImg.data[i] = 255;
+      sImg.data[i + 1] = 255;
+      sImg.data[i + 2] = 255;
+      sImg.data[i + 3] = A;
     }
   }
-  D.ctx.putImageData(D.img, 0, 0);
-  S.ctx.putImageData(S.img, 0, 0);
-  const result = { disp: D.c.toDataURL(), spec: S.c.toDataURL() };
+
+  dctx.putImageData(dImg, 0, 0);
+  sctx.putImageData(sImg, 0, 0);
+  const result = { disp: dc.toDataURL(), spec: sc.toDataURL() };
+
   if (mapCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = mapCache.keys().next().value;
     mapCache.delete(oldestKey);
@@ -100,6 +130,7 @@ const LiquidGlass = memo(function LiquidGlass({
   const ref = useRef(null);
   const id = "lg" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const [dpr, setDpr] = useState(getDevicePixelRatioCapped);
   const [isNearViewport, setIsNearViewport] = useState(true);
   const [maps, setMaps] = useState(null);
 
@@ -107,18 +138,27 @@ const LiquidGlass = memo(function LiquidGlass({
     const el = ref.current;
     if (!el) return undefined;
 
-    let rafId = 0;
-    const ro = new ResizeObserver(() => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const w = el.offsetWidth;
-        const h = el.offsetHeight;
-        setSize((prev) =>
-          Math.abs(w - prev.w) >= 4 || Math.abs(h - prev.h) >= 4 ? { w, h } : prev
-        );
-      });
-    });
+    const measureNow = () => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      setSize((prev) =>
+        Math.abs(w - prev.w) >= 1 || Math.abs(h - prev.h) >= 1 ? { w, h } : prev
+      );
+      setDpr(getDevicePixelRatioCapped());
+    };
+
+    // Measure immediately on mount, then debounce subsequent resizes/zoom (~100ms)
+    measureNow();
+
+    let debounceTimer = 0;
+    const scheduleMeasure = () => {
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(measureNow, RESIZE_DEBOUNCE_MS);
+    };
+
+    const ro = new ResizeObserver(scheduleMeasure);
     ro.observe(el);
+    window.addEventListener("resize", scheduleMeasure);
 
     let io;
     if (typeof IntersectionObserver !== "undefined") {
@@ -132,19 +172,20 @@ const LiquidGlass = memo(function LiquidGlass({
     }
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      if (debounceTimer) window.clearTimeout(debounceTimer);
       ro.disconnect();
+      window.removeEventListener("resize", scheduleMeasure);
       if (io) io.disconnect();
     };
   }, []);
 
   useEffect(() => {
     if (isNearViewport && size.w && size.h) {
-      setMaps(buildMaps(size.w, size.h, radius, bezel));
+      setMaps(buildMaps(size.w, size.h, radius, bezel, dpr));
     }
-  }, [isNearViewport, size.w, size.h, radius, bezel]);
+  }, [isNearViewport, size.w, size.h, radius, bezel, dpr]);
 
-  const effectiveBlur = Math.min(blur, 0.45);
+  const effectiveBlur = Math.min(0.8, Math.max(0.5, blur));
   const bf = isNearViewport
     ? `url(#${id}) saturate(1.5) brightness(1.02)`
     : "blur(10px) saturate(1.5) brightness(1.02)";
