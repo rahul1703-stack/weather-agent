@@ -159,6 +159,54 @@ class PipelineTests(unittest.TestCase):
             predict.ROOT = orig_root
             shutil.rmtree(temp_root, ignore_errors=True)
 
+    def test_phase4_metrics_threshold_and_charts(self):
+        import archive
+        from charts import generate_charts
+        from evaluate import calibration_bins, compute_binary_metrics, find_best_threshold
+
+        y_true = np.array([0, 0, 0, 1, 1, 0, 1, 1])
+        y_prob = np.array([0.1, 0.2, 0.4, 0.6, 0.9, 0.3, 0.8, 0.45])
+        thresh = find_best_threshold(y_true, y_prob)
+        self.assertGreaterEqual(thresh, 0.4)
+        m = compute_binary_metrics(y_true, y_prob >= 0.5, y_prob)
+        self.assertEqual(m["confusion_matrix"], {"tn": 4, "fp": 0, "fn": 1, "tp": 3})
+        self.assertGreater(m["pr_auc"], 0.8)
+        self.assertAlmostEqual(m["brier_score"], 0.101563, places=5)
+        bins = calibration_bins(y_true, y_prob, n_bins=5)
+        self.assertEqual(sum(b["count"] for b in bins), len(y_true))
+
+        temp_dir = Path(archive.ROOT) / f".chart-tmp-{uuid.uuid4().hex[:8]}"
+        try:
+            mock_report = {
+                "version": "test-v1",
+                "explainability": {
+                    "random_forest_importance": [{"feature": f, "importance": 1 / len(FEATURES)} for f in FEATURES],
+                    "logistic_regression_coefficients": [{"feature": f, "coefficient": 0.25 if i % 2 == 0 else -0.2, "abs_coefficient": 0.25} for i, f in enumerate(FEATURES)],
+                },
+                "splits": {
+                    "test": {
+                        "rows": 8,
+                        "models": {
+                            "random_forest": {"threshold_050": m},
+                            "logistic_regression": {"threshold_050": m},
+                        },
+                        "baseline": {"persistence": m},
+                        "calibration": {"random_forest": bins, "logistic_regression": bins},
+                        "city_wise": [
+                            {"site": s, "region": s.title(), "positive_rate": 0.2, "random_forest": m, "logistic_regression": m}
+                            for s in ("kochi", "shimla", "new_delhi", "jaisalmer", "mumbai", "leh")
+                        ],
+                    }
+                },
+            }
+            files = generate_charts(mock_report, temp_dir)
+            self.assertEqual(len(files), 5)
+            for fname in files:
+                svg = (temp_dir / fname).read_text(encoding="utf-8")
+                self.assertTrue(svg.startswith("<svg ") and svg.endswith("</svg>"))
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main()
