@@ -14,7 +14,8 @@ import { fetchUSGSEarthquakes, filterByProximity as filterUSGS } from '../servic
 import { fetchGDACSAlerts, filterByProximity as filterGDACS } from '../services/hazards/gdacs.js';
 import { fetchSACHETAlerts, filterByProximity as filterSACHET } from '../services/hazards/sachet.js';
 import { computeRiskScores, simulateWeather } from '../services/riskEngine.js';
-import { getWeather } from '../services/openMeteo.js';
+import { assessRegion } from '../services/regionalEngine.js';
+import { getHazardWeather, getWeather } from '../services/openMeteo.js';
 
 const router = express.Router();
 
@@ -57,7 +58,7 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       isIndia
         ? fetchProvider(() => cache.getOrFetch('upstream:hazards:sachet', GLOBAL_HAZARD_TTL_MS, fetchSACHETAlerts), 'SACHET')
         : Promise.resolve({ data: [], status: 'inactive' }),
-      getWeather(lat, lon, 'metric').catch(() => null),
+      getHazardWeather(lat, lon).catch(() => getWeather(lat, lon, 'metric')).catch(() => null),
     ]);
 
     // Filter by proximity to user location
@@ -82,6 +83,15 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       countryCode
     );
 
+    // A regional calculation failure must not suppress event feeds or existing scores.
+    let regional;
+    try {
+      regional = assessRegion(weather, lat, lon);
+    } catch (error) {
+      logger.warn('Regional assessment unavailable:', error.message);
+      regional = assessRegion(null, lat, lon);
+    }
+
     // Build unified hazard events list for map
     const allHazards = [
       ...eonetNearby.map((e) => ({ ...e, sourceType: 'eonet' })),
@@ -100,13 +110,14 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
     };
 
     const hasDegradedProvider = Object.values(providerHealth).some((p) => p.status === 'degraded');
-    if (hasDegradedProvider || riskResult.meta.incomplete) {
+    if (hasDegradedProvider || riskResult.meta.incomplete || regional.status === 'unavailable') {
       res.setHeader('Cache-Control', 'no-store');
       res.locals.skipCache = true;
     }
 
     res.json({
       hazards: allHazards,
+      regional,
       riskScores: riskResult.scores,
       categoryTiers: riskResult.categoryTiers,
       overallScore: riskResult.overallScore,

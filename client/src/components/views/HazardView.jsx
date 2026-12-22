@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { API_BASE_URL } from '../../config';
+import ErrorBoundary from '../common/ErrorBoundary';
+import RegionalOutlook from '../desk/RegionalOutlook';
 import EmbeddedRadarPanel from '../desk/EmbeddedRadarPanel';
 import HazardsFeedCard, { RegionalAdvisories } from '../desk/HazardsFeedCard';
 
@@ -83,6 +85,11 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
       {simulator ? <Simulator /> : (
         <>
           <RegionalAdvisories hazardData={hazardData} accuWeather={accuWeather} />
+          {hazardData?.regional && (
+            <ErrorBoundary name="Regional outlook" key={hazardData.meta?.cachedAt}>
+              <RegionalOutlook data={hazardData.regional} />
+            </ErrorBoundary>
+          )}
           <HazardsFeedCard hazardData={hazardData} {...feedProps} />
           <EmbeddedRadarPanel hazardData={hazardData} location={location} onOpenExplore={onOpenExplore} />
         </>

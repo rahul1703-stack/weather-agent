@@ -14,7 +14,13 @@ export async function getWeather(lat, lon, units = 'metric') {
   return cache.getOrFetch(key, UPSTREAM_WEATHER_TTL_MS, () => fetchWeatherUpstream(lat, lon, units));
 }
 
-async function fetchWeatherUpstream(lat, lon, units = 'metric') {
+// Keep the extra history out of the Forecast and collector responses.
+export function getHazardWeather(lat, lon) {
+  const key = `upstream:om:hazard-weather:${lat.toFixed(3)}:${lon.toFixed(3)}`;
+  return cache.getOrFetch(key, UPSTREAM_WEATHER_TTL_MS, () => fetchWeatherUpstream(lat, lon, 'metric', true));
+}
+
+async function fetchWeatherUpstream(lat, lon, units = 'metric', withHistory = false) {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   
   url.searchParams.append('latitude', lat.toString());
@@ -24,6 +30,12 @@ async function fetchWeatherUpstream(lat, lon, units = 'metric') {
   url.searchParams.append('daily', 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,precipitation_sum,precipitation_probability_max,uv_index_max,wind_speed_10m_max,wind_direction_10m_dominant');
   url.searchParams.append('timezone', 'auto');
   url.searchParams.append('forecast_days', '7');
+
+  if (withHistory) {
+    url.searchParams.set('hourly', url.searchParams.get('hourly') + ',showers');
+    url.searchParams.set('past_hours', '24');
+    url.searchParams.set('forecast_hours', '48');
+  }
 
   if (units === 'imperial') {
     url.searchParams.append('temperature_unit', 'fahrenheit');
