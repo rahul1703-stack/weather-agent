@@ -31,6 +31,21 @@ test('pilot radii are local and preserve general rules globally', () => {
   assert.equal(result.primary, 'rain');
 });
 
+test('India coverage follows coordinates and country without borrowing a pilot city', () => {
+  const input = weather({ rain: 18 });
+  const mumbai = assessRegion(input, 19.076, 72.8777, 'IN');
+  assert.equal(mumbai.profile.type, 'india');
+  assert.ok(mumbai.hazards.waterlogging);
+  assert.ok(mumbai.hazards.snow);
+  assert.ok(mumbai.hazards.dust);
+  assert.equal(mumbai.hazards.slope, undefined);
+  const hills = assessRegion({ ...input, elevation: 2200 }, 11.41, 76.695, 'in');
+  assert.equal(hills.profile.type, 'india-highland');
+  assert.ok(hills.hazards.slope);
+  assert.equal(assessRegion(input, 28.6139, 77.209, 'IN').profile.type, 'urban');
+  assert.equal(assessRegion(input, 27.71, 85.32, 'NP').profile.type, 'general');
+});
+
 test('identical rain produces different exposure paths with conditional guidance', () => {
   const input = weather({ rain: 8 });
   const original = structuredClone(input);

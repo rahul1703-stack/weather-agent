@@ -26,8 +26,8 @@ function impactGraph(active, rules) {
   return { conditional: true, edges };
 }
 
-export function assessRegion(weather, lat, lon) {
-  const profile = regionalProfile(lat, lon);
+export function assessRegion(weather, lat, lon, countryCode = '') {
+  const profile = regionalProfile(lat, lon, countryCode, weather?.elevation);
   const data = normalizeRegionalWeather(weather);
   const accu = weather?.source === 'accuweather';
   const base = {

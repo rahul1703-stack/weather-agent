@@ -101,10 +101,10 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
     // A regional calculation failure must not suppress event feeds or existing scores.
     let regional;
     try {
-      regional = assessRegion(weather, lat, lon);
+      regional = assessRegion(weather, lat, lon, countryCode);
     } catch (error) {
       logger.warn('Regional assessment unavailable:', error.message);
-      regional = assessRegion(null, lat, lon);
+      regional = assessRegion(null, lat, lon, countryCode);
     }
 
     // Build unified hazard events list for map

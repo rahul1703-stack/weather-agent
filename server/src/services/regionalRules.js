@@ -78,7 +78,19 @@ const local = {
 
 export const levels = ['low', 'moderate', 'elevated', 'high'];
 
+// Outside the four reviewed areas, make the exposure assumptions explicit.
+// Grid elevation only enables the conditional slope check.
+const india = {
+  waterlogging: { ...local.urban.waterlogging, name: 'Waterlogging in built-up low spots' },
+  dust: { ...local.arid.dust, name: 'Blowing dust on dry, exposed ground' },
+  snow: { ...local.mountain.snow, path: ['Snowfall near freezing', 'Slippery roads', 'Travel delays'] },
+};
+
 export function rulesFor(type) {
+  if (type === 'india-highland') {
+    return { ...common, ...india, slope: { ...local.mountain.slope, name: 'Rain exposure on steep slopes' } };
+  }
+  if (type === 'india') return { ...common, ...india };
   return { ...common, ...local[type] };
 }
 

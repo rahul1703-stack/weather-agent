@@ -79,7 +79,9 @@ export default function RegionalOutlook({ data }) {
           <span className="text-xs font-medium">{unavailable ? 'No hourly estimate' : 'Peak estimate ' + severity[level]}</span>
         </div>
         <p>
-          {profile.type === 'general' ? <strong>Weather-based assessment. </strong> : <strong>{profile.name} · {profile.type} pilot ({profile.radiusKm} km) — </strong>}
+          <strong>{profile.radiusKm
+            ? `${profile.name} / ${profile.type} profile within ${profile.radiusKm} km`
+            : profile.name}</strong>{' '}
           {profile.exposure}
         </p>
         {unavailable ? <p role="status">The hourly forecast is missing. Check the source status below and retry the feeds.</p> : (

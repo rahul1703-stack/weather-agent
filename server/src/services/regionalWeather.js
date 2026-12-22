@@ -7,7 +7,7 @@ const pilots = [
   ['Jaisalmer', 'arid', 26.9157, 70.9083, 'Dry exposed ground can contribute to blowing dust when winds rise.'],
 ];
 
-export function regionalProfile(lat, lon) {
+export function regionalProfile(lat, lon, countryCode = '', elevation = null) {
   const rad = Math.PI / 180;
   for (const [name, type, y, x, exposure] of pilots) {
     const a = Math.sin((lat - y) * rad / 2) ** 2 +
@@ -15,6 +15,18 @@ export function regionalProfile(lat, lon) {
     if (12742 * Math.asin(Math.sqrt(a)) <= 10) {
       return { name, type, exposure, radiusKm: 10, source: 'SkyGuard pilot profile' };
     }
+  }
+  if (countryCode.toUpperCase() === 'IN') {
+    // Grid elevation is only a highland screening hint, never a slope measurement.
+    const highland = Number.isFinite(elevation) && elevation >= 1000;
+    return {
+      type: highland ? 'india-highland' : 'india',
+      name: highland ? 'India highland outlook' : 'India local outlook',
+      source: 'Local forecast and conditional exposure rules',
+      exposure: highland
+        ? 'Forecast elevation is about ' + Math.round(elevation) + ' m. The slope check applies only near steep ground.'
+        : 'These checks use weather at the selected coordinates. Waterlogging and dust depend on local ground conditions.',
+    };
   }
   return {
     type: 'general', name: 'General forecast',
