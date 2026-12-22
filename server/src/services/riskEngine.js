@@ -9,7 +9,7 @@
  *   76–100→ Red    (Immediate Action / Extreme emergency)
  */
 
-import { logger } from '../utils/logger.js';
+const UNKNOWN = { name: 'Unknown', label: 'Risk unavailable', color: '#94a3b8' };
 
 // ─── TIER DEFINITIONS ──────────────────────────────────────
 
@@ -24,6 +24,7 @@ const TIERS = [
  * Get tier info from a 0–100 score
  */
 function getTier(score) {
+  if (!Number.isFinite(score)) return UNKNOWN;
   const s = Math.max(0, Math.min(100, Math.round(score)));
   return TIERS.find((t) => s >= t.min && s <= t.max) || TIERS[0];
 }
@@ -31,16 +32,10 @@ function getTier(score) {
 // ─── HEATWAVE SCORE ────────────────────────────────────────
 // Uses Steadman Heat Index & IMD/NOAA thresholds
 function scoreHeatwave(weather, isIndia = false) {
-  if (!weather?.current) return 0;
+  const { temperature_2m: temp, relative_humidity_2m: rh, apparent_temperature: apparentTemp } = weather?.current ?? {};
+  if (![temp, rh, apparentTemp].every(Number.isFinite)) return null;
 
-  const temp = weather.current.temperature_2m; // °C
-  const rh = weather.current.relative_humidity_2m;
-  const apparentTemp = weather.current.apparent_temperature ?? temp;
-
-  if (temp == null) return 0;
-
-  // Heat Index
-  const hi = rh != null ? computeHeatIndex(temp, rh) : apparentTemp;
+  const hi = computeHeatIndex(temp, rh);
   const maxTemp = Math.max(temp, hi, apparentTemp);
 
   // Realistic Heatwave thresholds:
@@ -72,13 +67,8 @@ function computeHeatIndex(T, RH) {
 // ─── WILDFIRE SCORE ────────────────────────────────────────
 // Requires dry conditions (RH < 30%), warm temp (> 28°C), and wind (> 15 km/h)
 function scoreWildfire(weather, nearbyEvents = []) {
-  if (!weather?.current) return 0;
-
-  const temp = weather.current.temperature_2m;
-  const rh = weather.current.relative_humidity_2m;
-  const wind = weather.current.wind_speed_10m;
-
-  if (temp == null || rh == null || wind == null) return 0;
+  const { temperature_2m: temp, relative_humidity_2m: rh, wind_speed_10m: wind } = weather?.current ?? {};
+  if (![temp, rh, wind].every(Number.isFinite)) return null;
 
   let score = 0;
 
@@ -108,29 +98,23 @@ function scoreWildfire(weather, nearbyEvents = []) {
 // ─── FLOOD SCORE ───────────────────────────────────────────
 // Next 24h precipitation sum from current hour + daily max
 function scoreFlood(weather, isIndia = false) {
-  if (!weather?.hourly) return 0;
+  const { precipitation, time } = weather?.hourly ?? {};
+  const stamp = weather?.current?.time;
+  const hour = typeof stamp === 'string' && stamp.slice(0, 13);
+  if (!hour || !Array.isArray(time) || !Array.isArray(precipitation)) return null;
+  const start = time.findIndex(t => typeof t === 'string' && t.slice(0, 13) === hour);
+  if (start < 0 || time.length < start + 24) return null;
+  const window = precipitation.slice(start, start + 24);
+  if (window.length !== 24 || !window.every(Number.isFinite)) return null;
 
-  const precip = weather.hourly.precipitation || [];
-  const times = weather.hourly.time || [];
-  let startIdx = 0;
+  const next24hPrecip = window.reduce((sum, p) => sum + p, 0);
+  const daily = weather.daily?.precipitation_sum?.[0];
+  const totalRain = Number.isFinite(daily) ? Math.max(next24hPrecip, daily) : next24hPrecip;
 
-  if (times.length > 0 && weather.current?.time) {
-    const currentHourPrefix = String(weather.current.time).slice(0, 13);
-    const idx = times.findIndex((t) => String(t).slice(0, 13) >= currentHourPrefix);
-    if (idx !== -1) startIdx = idx;
-  }
+  return scoreRainfall(totalRain);
+}
 
-  const next24hPrecip = precip.slice(startIdx, startIdx + 24).reduce((sum, p) => sum + (p || 0), 0);
-
-  const dailyPrecipSum = weather.daily?.precipitation_sum?.[0] ?? next24hPrecip;
-  const totalRain = Math.max(next24hPrecip, dailyPrecipSum);
-
-  // Rain rate (mm/24h) thresholds:
-  // < 15mm: Normal (0-10)
-  // 15–35mm: Moderate rain (15–30)
-  // 36–75mm: Heavy rain (35–55)
-  // 76–150mm: Very Heavy rain (60–80)
-  // > 150mm: Extremely Heavy / Flash Flood (85–100)
+function scoreRainfall(totalRain) {
   if (totalRain >= 180) return 100;
   if (totalRain >= 140) return 85;
   if (totalRain >= 100) return 75;
@@ -143,12 +127,8 @@ function scoreFlood(weather, isIndia = false) {
 // ─── STORM SCORE ───────────────────────────────────────────
 // Wind gusts + thunderstorm weather codes (95-99) + pressure drop
 function scoreStorm(weather, nearbyEvents = []) {
-  if (!weather?.current) return 0;
-
-  const wind = weather.current.wind_speed_10m || 0;
-  const gusts = weather.current.wind_gusts_10m || wind;
-  const mslPressure = weather.current.pressure_msl || 1013;
-  const weatherCode = weather.current.weather_code || 0;
+  const { wind_gusts_10m: gusts, pressure_msl: mslPressure, weather_code: weatherCode } = weather?.current ?? {};
+  if (![gusts, mslPressure, weatherCode].every(Number.isFinite)) return null;
 
   let score = 0;
 
@@ -188,9 +168,8 @@ function scoreStorm(weather, nearbyEvents = []) {
 function scoreCyclone(weather, nearbyEvents = [], isIndia = false) {
   let score = 0;
 
-  const wind = weather?.current?.wind_speed_10m || 0;
-  const gusts = weather?.current?.wind_gusts_10m || wind;
-  const mslPressure = weather?.current?.pressure_msl || 1013; // MUST use MSL pressure!
+  const { wind_speed_10m: wind, wind_gusts_10m: gusts, pressure_msl: mslPressure } = weather?.current ?? {};
+  if (![wind, gusts, mslPressure].every(Number.isFinite)) return null;
 
   // IMD / International Cyclone Scale based on wind speed (km/h)
   if (wind >= 220 || gusts >= 250) score = 100;     // Extremely Severe / Super Cyclone
@@ -271,30 +250,19 @@ export function computeRiskScores(weather, hazardData, lat, lon, countryCode = '
     flood: scoreFlood(weather, isIndia),
     storm: scoreStorm(weather, allNearbyEvents),
     cyclone: scoreCyclone(weather, allNearbyEvents, isIndia),
-    seismic: scoreSeismic(hazardData.usgs || [], lat, lon, isIndia),
+    seismic: Array.isArray(hazardData.usgs) ? scoreSeismic(hazardData.usgs, lat, lon, isIndia) : null,
   };
 
-  // Official SACHET warnings override computed scores if close (< 200km)
+  // Preserve official warnings independently of experimental scores.
   const officialWarnings = (hazardData.sachet || []).filter(
     (w) => (w.distanceKm == null || w.distanceKm <= 200)
   );
 
-  if (officialWarnings.length > 0) {
-    for (const warning of officialWarnings) {
-      const cat = (warning.category || '').toLowerCase();
-      const sev = warning.severity || 40;
-
-      if (cat.includes('heat')) scores.heatwave = Math.max(scores.heatwave, sev);
-      if (cat.includes('fire')) scores.wildfire = Math.max(scores.wildfire, sev);
-      if (cat.includes('flood') || cat.includes('rain')) scores.flood = Math.max(scores.flood, sev);
-      if (cat.includes('cyclone')) scores.cyclone = Math.max(scores.cyclone, sev);
-      if (cat.includes('storm') || cat.includes('thunder')) scores.storm = Math.max(scores.storm, sev);
-      if (cat.includes('earthquake') || cat.includes('seismic')) scores.seismic = Math.max(scores.seismic, sev);
-    }
-  }
-
-  // Overall = highest individual category score
-  const overallScore = Math.max(...Object.values(scores));
+  // Keep known elevated risks visible, but never infer an all-clear from incomplete inputs.
+  const available = Object.values(scores).filter(Number.isFinite);
+  const incomplete = available.length < Object.keys(scores).length || Boolean(hazardData.degraded);
+  const highest = available.length ? Math.max(...available) : null;
+  const overallScore = (incomplete || officialWarnings.length) && highest <= TIERS[0].max ? null : highest;
   const overallTier = getTier(overallScore);
 
   // Per-category tiers
@@ -310,15 +278,31 @@ export function computeRiskScores(weather, hazardData, lat, lon, countryCode = '
     overallTier,
     officialWarnings: officialWarnings.map((w) => ({
       title: w.title,
-      severity: w.alertLevel,
+      severity: w.originalSeverity || w.alertLevel,
       source: w.source,
       description: w.description,
       instruction: w.instruction,
     })),
     meta: {
       isIndia,
+      incomplete,
       computedAt: new Date().toISOString(),
     },
+  };
+}
+
+// Synthetic inputs stay separate from provider feeds, observations and live alerts.
+export function simulateWeather({ temperature, humidity, wind, rainfall }) {
+  const current = {
+    temperature_2m: temperature,
+    apparent_temperature: computeHeatIndex(temperature, humidity),
+    relative_humidity_2m: humidity,
+    wind_speed_10m: wind,
+  };
+  return {
+    heatwave: scoreHeatwave({ current }),
+    wildfire: scoreWildfire({ current }),
+    flood: scoreRainfall(rainfall),
   };
 }
 

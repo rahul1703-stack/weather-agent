@@ -88,9 +88,9 @@ const useAppStore = create((set, get) => ({
     saveToStorage('savedLocations', updated);
   },
 
-  // Active dashboard view ('dashboard' | 'explore' | 'settings')
+  // Forecast remains the landing view.
   activeView: 'dashboard',
-  setActiveView: (view) => set({ activeView: ['explore', 'settings'].includes(view) ? view : 'dashboard' }),
+  setActiveView: (view) => set({ activeView: ['intelligence', 'explore', 'simulator', 'settings'].includes(view) ? view : 'dashboard' }),
 
   // Shared hourly timeline selection (0..23 offset from current hour, null = live)
   selectedHourOffset: null,

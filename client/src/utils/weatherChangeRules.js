@@ -97,23 +97,23 @@ export function evaluateWeatherChangeBriefs({
   // 1. Alert severity changes (escalation, de-escalation, or active elevated advisory)
   if (nextHazards?.overallTier?.name) {
     const nextTier = nextHazards.overallTier.name;
-    const nextRank = TIER_RANK[nextTier] ?? 0;
+    const nextRank = TIER_RANK[nextTier];
     const nextWarnings = nextHazards.officialWarnings?.length ?? 0;
     const nextTotal = nextHazards.counts?.total ?? 0;
 
     if (prev?.hazardData?.overallTier?.name) {
       const prevTier = prev.hazardData.overallTier.name;
-      const prevRank = TIER_RANK[prevTier] ?? 0;
+      const prevRank = TIER_RANK[prevTier];
       const prevWarnings = prev.hazardData.officialWarnings?.length ?? 0;
 
-      if (nextRank > prevRank || nextWarnings > prevWarnings) {
+      if (nextRank > prevRank || nextWarnings > prevWarnings || (prevRank == null && nextRank >= 2)) {
         const isCritical = nextRank >= 3;
         briefs.push({
           id: `alert-up:${nextSnapshot.locationKey}:${nextTier}:${nextWarnings}`,
           kind: 'alert-change',
           category: 'Alert severity',
           tone: isCritical ? 'critical' : 'warning',
-          headline: `Advisory raised to ${nextTier}`,
+          headline: nextWarnings > prevWarnings ? 'New regional warning' : `Estimated risk is ${nextTier}`,
           detail:
             nextWarnings > 0
               ? `${nextWarnings} active regional ${nextWarnings === 1 ? 'warning' : 'warnings'} near you`
@@ -123,7 +123,7 @@ export function evaluateWeatherChangeBriefs({
           actionType: 'focus-section',
           actionPayload: 'safety-section',
         });
-      } else if (nextRank < prevRank) {
+      } else if (nextRank < prevRank && !nextHazards.meta?.incomplete && !nextWarnings) {
         briefs.push({
           id: `alert-down:${nextSnapshot.locationKey}:${nextTier}`,
           kind: 'alert-change',
@@ -138,13 +138,13 @@ export function evaluateWeatherChangeBriefs({
         });
       }
     } else if (nextRank >= 2 || nextWarnings > 0) {
-      const firstWarning = nextHazards.officialWarnings?.[0]?.event || nextHazards.officialWarnings?.[0]?.headline;
+      const firstWarning = nextHazards.officialWarnings?.[0]?.title || nextHazards.officialWarnings?.[0]?.event || nextHazards.officialWarnings?.[0]?.headline;
       briefs.push({
         id: `alert-active:${nextSnapshot.locationKey}:${nextTier}:${nextWarnings}`,
         kind: 'alert-change',
         category: 'Active advisory',
         tone: nextRank >= 3 ? 'critical' : 'warning',
-        headline: `${nextTier} hazard advisory in effect`,
+        headline: nextWarnings ? 'Regional warning in effect' : `Estimated risk is ${nextTier}`,
         detail: firstWarning || `${nextWarnings || nextTotal} regional events monitored`,
         timestampLabel,
         actionLabel: 'View safety',
@@ -263,7 +263,7 @@ export function evaluateWeatherChangeBriefs({
 
   // 4. Improved forecast confidence (recovered hazard stream OR newer upstream observation run on refresh)
   if (prev) {
-    const hazardsRecovered = prev.hadHazardError && !nextSnapshot.hadHazardError;
+    const hazardsRecovered = prev.hadHazardError && !nextSnapshot.hadHazardError && nextHazards && !nextHazards.meta?.incomplete;
     const prevCachedAt = prev.weather?.meta?.cachedAt;
     const nextCachedAt = nextWeather?.meta?.cachedAt;
     const refreshedRun = Boolean(isManualRefresh && prevCachedAt && nextCachedAt);
@@ -275,7 +275,7 @@ export function evaluateWeatherChangeBriefs({
         category: 'Forecast confidence',
         tone: 'positive',
         headline: 'Regional hazard feeds resynced',
-        detail: 'Live safety and forecast certainty restored',
+        detail: 'Regional reports are available again',
         timestampLabel,
         actionLabel: 'View safety',
         actionType: 'focus-section',

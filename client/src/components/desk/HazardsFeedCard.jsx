@@ -68,7 +68,11 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
     return hazards.filter((h) => normalizeCategory(h) === activeTab);
   }, [hazards, activeTab]);
 
-  if (isError || !hazardData) {
+  if (!isError && !hazardData) {
+    return <p className="desk-panel p-5 text-sm" role="status">Loading hazard reports...</p>;
+  }
+
+  if (isError) {
     return (
       <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8}>
         <section id="hazards-section" className="desk-panel p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -98,8 +102,8 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
     );
   }
 
-  const tierName = hazardData.overallTier?.name || 'Green';
-  const tierColor = TIER_COLORS[tierName] || TIER_COLORS.Green;
+  const tierName = hazardData.overallTier?.name || 'Unknown';
+  const tierColor = TIER_COLORS[tierName] || 'var(--text-secondary)';
 
   return (
     <LiquidGlass radius={28} bezel={32} strength={60} blur={0.8}>
@@ -114,13 +118,20 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
 
           <div className="flex items-center gap-3 flex-wrap text-xs tabular-nums">
             <span className="font-semibold" style={{ color: tierColor }}>
-              {tierName} Tier · Score {hazardData.overallScore ?? 0}/100
+              {hazardData.overallScore == null ? 'Risk unknown' : `Estimated risk ${tierName} (${hazardData.overallScore}/100)`}
             </span>
             <span style={{ color: 'var(--text-tertiary)' }}>
               {hazards.length} nearby event{hazards.length === 1 ? '' : 's'}
             </span>
           </div>
         </div>
+
+        {hazardData.meta?.incomplete && (
+          <p role="status" className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            Assessment incomplete. Some measurements or event feeds are unavailable.
+            {' '}{Object.values(hazardData.providerHealth ?? {}).filter(p => p.status === 'degraded').map(p => p.name).join(', ')}
+          </p>
+        )}
 
         {/* Official Warnings (NDMA SACHET + AccuWeather Alerts) */}
         {(sachetWarnings.length > 0 || accuAlerts.length > 0) && (
@@ -137,7 +148,8 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
             </div>
             {sachetWarnings.map((w, i) => (
               <div key={`sachet-${i}`} className="text-xs" style={{ color: 'var(--text-primary)' }}>
-                <span className="font-semibold">{w.title}</span>
+                <span className="font-semibold">{[w.source, w.title, w.severity].filter(Boolean).join(' / ')}</span>
+                {w.instruction && w.instruction !== w.description && <p>{w.instruction}</p>}
                 {w.description ? <span style={{ color: 'var(--text-secondary)' }}> — {w.description}</span> : null}
               </div>
             ))}
@@ -154,8 +166,8 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 flex flex-col gap-2.5">
             {CATEGORIES.map(({ key, label, Icon }) => {
-              const cat = categoryTiers[key] || { score: 0, name: 'Green', label: 'All Clear' };
-              const color = TIER_COLORS[cat.name] || TIER_COLORS.Green;
+              const cat = categoryTiers[key] || { score: null, name: 'Unknown' };
+              const color = TIER_COLORS[cat.name] || 'var(--text-secondary)';
               return (
                 <div key={key} className="desk-subpanel px-3 py-2.5 flex items-center gap-3">
                   <Icon size={15} style={{ color: 'var(--text-secondary)' }} className="shrink-0" aria-hidden="true" />
@@ -163,10 +175,10 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
                     {label}
                   </span>
                   <div className="range-track flex-1">
-                    <div className="h-full rounded-full" style={{ width: `${cat.score}%`, backgroundColor: color }} />
+                    <div className="h-full rounded-full" style={{ width: `${cat.score ?? 0}%`, backgroundColor: color }} />
                   </div>
-                  <span className="w-10 text-right text-xs font-semibold tabular-nums shrink-0" style={{ color }}>
-                    {cat.score}
+                  <span className="min-w-10 text-right text-xs font-semibold tabular-nums shrink-0" style={{ color }}>
+                    {cat.score ?? 'Unknown'}
                   </span>
                 </div>
               );
@@ -205,7 +217,7 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
             <div className="flex flex-col gap-2 max-h-[252px] overflow-y-auto pr-1">
               {filtered.length === 0 ? (
                 <div className="desk-subpanel p-6 text-center text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                  No active events reported in this category within monitoring range.
+                  No matching events in the available feeds.
                 </div>
               ) : (
                 filtered.map((ev, idx) => (

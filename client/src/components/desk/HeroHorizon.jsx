@@ -120,7 +120,7 @@ function HeroHorizon({ current, daily, hourly, location, units, hazardData, accu
   const tierName = hazardData?.overallTier?.name;
   const accuAlertsCount = accuWeather?.available ? (accuWeather.alerts?.length ?? 0) : 0;
   const officialCount = (hazardData?.officialWarnings?.length ?? 0) + accuAlertsCount;
-  const hasAlert = (tierName && tierName !== 'Green') || officialCount > 0;
+  const hasAlert = ['Yellow', 'Orange', 'Red'].includes(tierName) || officialCount > 0;
 
   const updatedLabel = updatedAt
     ? new Date(updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })

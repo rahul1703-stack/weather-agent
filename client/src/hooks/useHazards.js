@@ -13,11 +13,12 @@ export function useHazards() {
 
   return useQuery({
     queryKey: ['hazards', location?.latitude, location?.longitude, location?.country_code],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchHazards(
         location.latitude,
         location.longitude,
-        location.country_code || ''
+        location.country_code || '',
+        signal
       ),
     staleTime: HAZARD_STALE_TIME,
     refetchInterval: HAZARD_STALE_TIME,

@@ -46,9 +46,9 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   const hazards = useMemo(() => hazardData?.hazards ?? [], [hazardData?.hazards]);
-  const tierName = hazardData?.overallTier?.name || 'Green';
+  const tierName = hazardData?.overallTier?.name || 'Unknown';
   const tierPalette = skyTone === 'dark' ? TIER_BADGES.dark : TIER_BADGES.light;
-  const tierStyle = tierPalette[tierName] || tierPalette.Green;
+  const tierStyle = tierPalette[tierName] || { color: 'var(--text-secondary)', bg: 'var(--pill-bg)', border: 'var(--border-hairline)' };
 
   const lat = location?.latitude != null ? Number(location.latitude) : 28.6139;
   const lon = location?.longitude != null ? Number(location.longitude) : 77.209;
@@ -177,7 +177,7 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
     setSelectedEvent(hit ? hit.event : null);
   };
 
-  const displayEvent = selectedEvent || hazards[0] || null;
+  const displayEvent = hazards.find(event => selectedEvent && event.id === selectedEvent.id) || hazards[0] || null;
 
   return (
     <LiquidGlass radius={28} bezel={32} strength={60} blur={0.8} className="min-h-[288px]">
@@ -203,7 +203,7 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
               }}
             >
               {tierName === 'Green' ? <LuShieldCheck size={12} /> : <LuTriangleAlert size={12} />}
-              <span>{hazardData?.overallTier?.label || 'All Clear'}</span>
+              <span>{hazardData?.overallTier?.label || 'Risk unavailable'}</span>
             </span>
 
             <button
@@ -241,7 +241,7 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
           {hazards.length === 0 && (
             <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
               <span className="text-[11px] px-2.5 py-1 rounded-full" style={{ color: 'var(--text-tertiary)', backgroundColor: 'var(--bg-surface)' }}>
-                No active hazards within {maxRangeKm} km
+                {hazardData ? 'No events in available feeds' : 'Event data unavailable'}
               </span>
             </div>
           )}
@@ -260,7 +260,7 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
             </>
           ) : (
             <span style={{ color: 'var(--text-tertiary)' }}>
-              All proximity sectors monitored
+              {hazardData?.meta?.incomplete || !hazardData ? 'Coverage unavailable or incomplete' : 'No nearby reports'}
             </span>
           )}
         </div>

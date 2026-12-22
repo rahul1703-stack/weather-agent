@@ -13,7 +13,7 @@ import { fetchEONETEvents, filterByProximity as filterEONET } from '../services/
 import { fetchUSGSEarthquakes, filterByProximity as filterUSGS } from '../services/hazards/usgs.js';
 import { fetchGDACSAlerts, filterByProximity as filterGDACS } from '../services/hazards/gdacs.js';
 import { fetchSACHETAlerts, filterByProximity as filterSACHET } from '../services/hazards/sachet.js';
-import { computeRiskScores } from '../services/riskEngine.js';
+import { computeRiskScores, simulateWeather } from '../services/riskEngine.js';
 import { getWeather } from '../services/openMeteo.js';
 
 const router = express.Router();
@@ -66,12 +66,14 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
     const gdacsNearby = filterGDACS(gdacsRes.data, lat, lon, 1500);
     const sachetNearby = isIndia ? filterSACHET(sachetRes.data, lat, lon, 500) : [];
 
+    const degraded = [eonetRes, usgsRes, gdacsRes, sachetRes].some(p => p.status === 'degraded');
     // Compute risk scores
     const riskResult = computeRiskScores(
       weather,
       {
         eonet: eonetNearby,
-        usgs: usgsNearby,
+        usgs: usgsRes.status === 'healthy' ? usgsNearby : null,
+        degraded,
         gdacs: gdacsNearby,
         sachet: sachetNearby,
       },
@@ -90,6 +92,7 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
 
     // Per-provider freshness & health metadata
     const providerHealth = {
+      weather: { name: 'Open-Meteo', status: weather?.current && weather?.hourly ? 'healthy' : 'degraded' },
       eonet: { name: 'NASA EONET', status: eonetRes.status, count: eonetNearby.length, fetchedAt: nowIso, ...(eonetRes.error ? { error: eonetRes.error } : {}) },
       usgs: { name: 'USGS Earthquakes', status: usgsRes.status, count: usgsNearby.length, fetchedAt: nowIso, ...(usgsRes.error ? { error: usgsRes.error } : {}) },
       gdacs: { name: 'GDACS Alerts', status: gdacsRes.status, count: gdacsNearby.length, fetchedAt: nowIso, ...(gdacsRes.error ? { error: gdacsRes.error } : {}) },
@@ -97,7 +100,8 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
     };
 
     const hasDegradedProvider = Object.values(providerHealth).some((p) => p.status === 'degraded');
-    if (hasDegradedProvider) {
+    if (hasDegradedProvider || riskResult.meta.incomplete) {
+      res.setHeader('Cache-Control', 'no-store');
       res.locals.skipCache = true;
     }
 
@@ -128,6 +132,17 @@ router.get('/', createCacheMiddleware(config.cacheTTL.hazards), async (req, res)
       error: 'Failed to fetch hazard data',
     });
   }
+});
+
+router.post('/simulate', (req, res) => {
+  const ranges = { temperature: [-10, 55], humidity: [0, 100], wind: [0, 200], rainfall: [0, 500] };
+  for (const [field, [min, max]] of Object.entries(ranges)) {
+    const value = req.body?.[field];
+    if (!Number.isFinite(value) || value < min || value > max) {
+      return res.status(400).json({ error: 'Invalid ' + field });
+    }
+  }
+  res.json({ mode: 'simulation', scores: simulateWeather(req.body) });
 });
 
 export default router;

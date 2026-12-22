@@ -28,13 +28,12 @@ const BottomNavBar = memo(function BottomNavBar({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const activeTab = isLocationsOpen
-    ? 'Saved'
-    : activeView === 'explore'
-      ? 'Map'
-      : activeView === 'settings'
-        ? 'Settings'
-        : 'Forecast';
+  const activeTab = isLocationsOpen ? 'Saved' : {
+    intelligence: 'Hazards',
+    simulator: 'Hazards',
+    explore: 'Map',
+    settings: 'Settings',
+  }[activeView] ?? 'Forecast';
 
   const handleNavigate = useCallback(
     (name) => {
@@ -43,7 +42,8 @@ const BottomNavBar = memo(function BottomNavBar({
         return;
       }
       onCloseDrawer?.();
-      if (name === 'Map') setActiveView('explore');
+      if (name === 'Hazards') setActiveView('intelligence');
+      else if (name === 'Map') setActiveView('explore');
       else if (name === 'Settings') setActiveView('settings');
       else setActiveView('dashboard');
     },

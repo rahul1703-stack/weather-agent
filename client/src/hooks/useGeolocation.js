@@ -1,46 +1,40 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import useAppStore from '../stores/appStore';
+import { reverseGeocode } from '../lib/api';
 
-/**
- * Browser Geolocation hook with fallback
- * Returns the user's coordinates, or null if unavailable/denied.
- */
 export function useGeolocation() {
-  const [position, setPosition] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const requestLocation = useCallback(() => {
-    if (!navigator.geolocation) {
-      setError('Geolocation not supported');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPosition({
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude,
-        });
-        setError(null);
-        setLoading(false);
-      },
-      (err) => {
-        setError(err.message);
-        setLoading(false);
-      },
-      {
-        enableHighAccuracy: false,
-        timeout: 10000,
-        maximumAge: 300000, // 5 minute cache
+  const setLocation = useAppStore((s) => s.setLocation);
+  const gpsRequest = useRef(null);
+  const handleLocateGPS = useCallback(() => {
+    if (!navigator.geolocation) return;
+    gpsRequest.current?.abort();
+    const controller = new AbortController();
+    gpsRequest.current = controller;
+    const { signal } = controller;
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      if (signal.aborted) return;
+      try {
+        const result = await reverseGeocode(coords.latitude, coords.longitude, signal);
+        if (!signal.aborted && result?.name && result.name !== 'Current Location') {
+          setLocation(result);
+        }
+      } catch (error) {
+        if (!signal.aborted) console.error('Failed to resolve GPS location:', error);
       }
-    );
-  }, []);
+    }, undefined, { timeout: 10000, maximumAge: 300000 });
+  }, [setLocation]);
 
   useEffect(() => {
-    requestLocation();
-  }, [requestLocation]);
+    // A manual search or saved place takes precedence over a pending GPS fix.
+    const unsubscribe = useAppStore.subscribe((state, previous) => {
+      if (state.location !== previous.location) gpsRequest.current?.abort();
+    });
+    handleLocateGPS();
+    return () => {
+      unsubscribe();
+      gpsRequest.current?.abort();
+    };
+  }, [handleLocateGPS]);
 
-  return { position, error, loading, retry: requestLocation };
+  return handleLocateGPS;
 }

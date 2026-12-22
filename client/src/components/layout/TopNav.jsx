@@ -9,6 +9,8 @@ import {
   LuRefreshCw,
   LuSearch,
   LuSettings,
+  LuShieldAlert,
+  LuSlidersHorizontal,
   LuX,
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
@@ -111,6 +113,15 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
         <nav className="sg-nav" aria-label="Primary navigation">
           <button
             type="button"
+            onClick={() => setActiveView('intelligence')}
+            className="sg-tab"
+            aria-current={activeView === 'intelligence' ? 'page' : undefined}
+          >
+            <LuShieldAlert size={18} strokeWidth={1.8} aria-hidden="true" />
+            <span>Intelligence</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveView('dashboard')}
             className="sg-tab"
             aria-current={activeView === 'dashboard' ? 'page' : undefined}
@@ -126,6 +137,15 @@ function TopNavDesktop({ onRefresh, onLocateGPS, onOpenDrawer, isRefreshing = fa
           >
             <LuMap size={18} strokeWidth={1.8} aria-hidden="true" />
             <span>Map</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('simulator')}
+            className="sg-tab"
+            aria-current={activeView === 'simulator' ? 'page' : undefined}
+          >
+            <LuSlidersHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+            <span>Simulator</span>
           </button>
           <button
             type="button"

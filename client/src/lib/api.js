@@ -15,7 +15,7 @@ export function requestFreshFetch(windowMs = 3000) {
   bypassCacheUntil = Date.now() + windowMs;
 }
 
-async function fetchAPI(endpoint, params = {}) {
+async function fetchAPI(endpoint, params = {}, signal) {
   const url = new URL(`${API_BASE_URL}${endpoint}`, window.location.origin);
   Object.entries(params).forEach(([key, value]) => {
     if (value != null) url.searchParams.append(key, value);
@@ -26,7 +26,7 @@ async function fetchAPI(endpoint, params = {}) {
     url.searchParams.set('refresh', '1');
   }
 
-  const response = await fetch(url.toString(), shouldBypassCache ? { cache: 'no-store' } : undefined);
+  const response = await fetch(url.toString(), { signal, cache: shouldBypassCache ? 'no-store' : 'default' });
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Network error' }));
@@ -42,8 +42,8 @@ async function fetchAPI(endpoint, params = {}) {
  * @param {number} lon
  * @param {string} units - 'metric' or 'imperial'
  */
-export async function fetchWeather(lat, lon, units = 'metric') {
-  return fetchAPI('/weather', { lat, lon, units });
+export async function fetchWeather(lat, lon, units = 'metric', signal) {
+  return fetchAPI('/weather', { lat, lon, units }, signal);
 }
 
 /**
@@ -59,8 +59,8 @@ export async function searchCities(query) {
  * @param {number} lat
  * @param {number} lon
  */
-export async function reverseGeocode(lat, lon) {
-  return fetchAPI('/geocoding/reverse', { lat, lon });
+export async function reverseGeocode(lat, lon, signal) {
+  return fetchAPI('/geocoding/reverse', { lat, lon }, signal);
 }
 
 /**
@@ -76,8 +76,8 @@ export async function healthCheck() {
  * @param {number} lon
  * @param {string} countryCode - ISO country code (e.g. 'IN')
  */
-export async function fetchHazards(lat, lon, countryCode = '') {
-  return fetchAPI('/hazards', { lat, lon, country_code: countryCode });
+export async function fetchHazards(lat, lon, countryCode = '', signal) {
+  return fetchAPI('/hazards', { lat, lon, country_code: countryCode }, signal);
 }
 
 /**

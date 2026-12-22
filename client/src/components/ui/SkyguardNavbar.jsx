@@ -21,6 +21,11 @@ function glyph(children) {
 
 const skyguardItems = [
   {
+    label: 'Hazards',
+    fx: 'pop',
+    icon: glyph(<path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM12 7v5m0 4v.1" />),
+  },
+  {
     label: 'Forecast',
     fx: 'drop',
     icon: glyph(

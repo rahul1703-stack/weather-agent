@@ -20,7 +20,7 @@ async function fetchWeatherUpstream(lat, lon, units = 'metric') {
   url.searchParams.append('latitude', lat.toString());
   url.searchParams.append('longitude', lon.toString());
   url.searchParams.append('current', 'temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,surface_pressure,pressure_msl,cloud_cover,is_day');
-  url.searchParams.append('hourly', 'temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,uv_index,visibility,cloud_cover');
+  url.searchParams.append('hourly', 'temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,rain,snowfall,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure,pressure_msl,uv_index,visibility,cloud_cover');
   url.searchParams.append('daily', 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,precipitation_sum,precipitation_probability_max,uv_index_max,wind_speed_10m_max,wind_direction_10m_dominant');
   url.searchParams.append('timezone', 'auto');
   url.searchParams.append('forecast_days', '7');

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { LuTriangleAlert } from 'react-icons/lu';
@@ -7,14 +7,14 @@ import { useWeather } from './hooks/useWeather';
 import { useHazards } from './hooks/useHazards';
 import { useAccuWeather } from './hooks/useAccuWeather';
 import { useMarine } from './hooks/useMarine';
-import { useGeolocation } from './hooks/useGeolocation';
 import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useWeatherChangeBriefs } from './hooks/useWeatherChangeBriefs';
 import { getHourlyStartIndex } from './utils/formatters';
 import { getWeatherInfo, mapToSkyCondition } from './utils/weatherCodes';
 import { getAtmosphereCue } from './utils/weatherChangeRules';
 import { clockTime, computeSkyState, resolveBackdropTone, toWallClockHHmm } from './utils/skyMotion';
-import { requestFreshFetch, reverseGeocode } from './lib/api';
+import { useGeolocation } from './hooks/useGeolocation';
+import { requestFreshFetch } from './lib/api';
 import useAppStore from './stores/appStore';
 
 import HorizonBackdrop from './components/layout/HorizonBackdrop';
@@ -28,12 +28,12 @@ import PullToRefreshIndicator from './components/ui/PullToRefreshIndicator';
 import WeatherChangeBriefStack from './components/ui/WeatherChangeBriefStack';
 import BottomNavBar from './components/ui/BottomNavBar';
 
+const HazardView = lazy(() => import('./components/views/HazardView'));
 const MapView = lazy(() => import('./components/views/MapView'));
 const SettingsView = lazy(() => import('./components/views/SettingsView'));
 
 function App() {
   const location = useAppStore((s) => s.location);
-  const setLocation = useAppStore((s) => s.setLocation);
   const units = useAppStore((s) => s.units);
   const setSkyTone = useAppStore((s) => s.setSkyTone);
   const activeView = useAppStore((s) => s.activeView);
@@ -52,28 +52,11 @@ function App() {
     return () => window.clearInterval(id);
   }, []);
 
-  const { position } = useGeolocation();
-  const hasInitializedGeo = useRef(false);
-
-  useEffect(() => {
-    async function resolveInitial() {
-      if (position && !hasInitializedGeo.current) {
-        hasInitializedGeo.current = true;
-        try {
-          const res = await reverseGeocode(position.latitude, position.longitude);
-          if (res?.name && res.name !== 'Current Location') {
-            setLocation(res);
-          }
-        } catch (err) {
-          console.error('Failed to resolve initial address:', err);
-        }
-      }
-    }
-    resolveInitial();
-  }, [position, setLocation]);
+  const handleLocateGPS = useGeolocation();
 
   const { data: weather, isLoading, error: weatherError, refetch: refetchWeather } = useWeather();
-  const { data: hazardData, isError: isHazardsError, refetch: refetchHazards } = useHazards();
+  const { data: hazardResponse, isError: isHazardsError, refetch: refetchHazards } = useHazards();
+  const hazardData = isHazardsError ? undefined : hazardResponse;
   const { data: accuWeather } = useAccuWeather();
   const { data: marineData } = useMarine();
 
@@ -218,18 +201,6 @@ function App() {
     [setActiveView, setSelectedHourOffset, dismissBrief]
   );
 
-  const handleLocateGPS = useCallback(() => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(async (pos) => {
-      try {
-        const res = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
-        if (res?.name) setLocation(res);
-      } catch (err) {
-        console.error(err);
-      }
-    });
-  }, [setLocation]);
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col relative overflow-x-hidden">
@@ -312,6 +283,21 @@ function App() {
                 </div>
               </LiquidGlass>
             </div>
+          ) : activeView === 'intelligence' || activeView === 'simulator' ? (
+            <ErrorBoundary name="Hazard intelligence">
+              <Suspense fallback={<DashboardSkeleton />}>
+                <HazardView
+                  simulator={activeView === 'simulator'}
+                  setActiveView={setActiveView}
+                  location={location}
+                  hazardData={hazardData}
+                  isError={isHazardsError}
+                  refetch={refetchHazards}
+                  accuWeather={accuWeather}
+                  onOpenExplore={handleOpenExplore}
+                />
+              </Suspense>
+            </ErrorBoundary>
           ) : activeView === 'settings' ? (
             <ErrorBoundary name="Settings">
               <Suspense fallback={<DashboardSkeleton />}>

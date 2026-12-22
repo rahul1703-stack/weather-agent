@@ -13,7 +13,7 @@ export function useWeather() {
 
   return useQuery({
     queryKey: ['weather', location?.latitude, location?.longitude, units],
-    queryFn: () => fetchWeather(location.latitude, location.longitude, units),
+    queryFn: ({ signal }) => fetchWeather(location.latitude, location.longitude, units, signal),
     staleTime: CACHE_STALE_TIME,
     refetchInterval: CACHE_STALE_TIME,
     enabled: location?.latitude != null && location?.longitude != null,

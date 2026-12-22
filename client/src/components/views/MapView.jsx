@@ -746,7 +746,7 @@ export default function MapView({ weather, hazardData, units }) {
             <div className="overflow-y-auto max-h-[250px] lg:max-h-[468px] flex flex-col gap-2">
               {hazards.length === 0 ? (
                 <div className="desk-subpanel px-3 py-2.5 text-xs text-center" style={{ color: 'var(--text-tertiary)' }}>
-                  No nearby hazard events reported.
+                  {hazardData ? 'No nearby events in available feeds.' : 'Hazard data unavailable.'}
                 </div>
               ) : (
                 hazards.map((h, i) => (

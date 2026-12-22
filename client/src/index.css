@@ -544,6 +544,12 @@ html[data-sky-tone="dark"] .horizon-readability-scrim {
   font-variant-numeric: tabular-nums;
 }
 
+@container (max-width: 1280px) {
+  .sg-tab svg { display: none; }
+  .sg-nav { gap: 0; }
+  .sg-tab { padding-inline: 8px; }
+}
+
 @container (max-width: 1200px) {
   .sg-header {
     gap: 12px;

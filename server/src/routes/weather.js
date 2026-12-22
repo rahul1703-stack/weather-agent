@@ -33,6 +33,8 @@ router.get('/', createCacheMiddleware(config.cacheTTL.weather), async (req, res)
     ]);
 
     res.json({
+      timezone: weather.timezone,
+      hourly_units: weather.hourly_units,
       current: weather.current,
       hourly: weather.hourly,
       daily: weather.daily,
