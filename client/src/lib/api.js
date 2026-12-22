@@ -153,6 +153,14 @@ export async function fetchCollectorStatus() {
   return fetchAPI('/collector/status');
 }
 
+export async function fetchModelMetadata(signal) {
+  return fetchAPI('/intelligence/model', {}, signal);
+}
+
+export async function fetchIntelligence(lat, lon, countryCode = '', signal) {
+  return fetchAPI('/intelligence', { lat, lon, country_code: countryCode }, signal);
+}
+
 export async function fetchCollectorPreview(limit = 12) {
   return fetchAPI('/collector/preview', { limit });
 }
