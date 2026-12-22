@@ -17,7 +17,7 @@ export const config = {
     accuWeather: process.env.ACCUWEATHER_API_KEY,
   },
   mlServiceUrl: (process.env.ML_SERVICE_URL || 'http://127.0.0.1:8001').replace(/\/+$/, ''),
-  mlTimeoutMs: Math.max(500, Number(process.env.ML_TIMEOUT_MS || 2500)),
+  mlTimeoutMs: Math.max(500, Number(process.env.ML_TIMEOUT_MS || 5000)),
   cacheTTL: {
     weather: 600000,
     geocoding: 3600000,

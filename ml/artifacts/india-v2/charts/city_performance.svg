@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-label="City-Wise Test (2025) Performance — Regional Profiles &amp; National Extremes" style="font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;background:#0b1324;color:#e2e8f0;border-radius:14px">
+<rect width="900" height="420" rx="14" fill="#0b1324"/>
+<text x="28" y="34" font-size="16" font-weight="600" fill="#f8fafc">City-Wise Test (2025) Performance — Regional Profiles &amp; National Extremes</text>
+<text x="28" y="56" font-size="12" fill="#94a3b8">PR-AUC comparison: Random Forest (cyan) vs Logistic Regression (violet) · Sorted with 4 core profiles first</text>
+<text x="220" y="107" text-anchor="end" font-size="12" font-weight="600" fill="#f1f5f9">Shimla (Himalayan)</text>
+<rect x="232" y="93" width="366.1" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="107" width="328.4" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="608.1" y="108" font-size="11" fill="#cbd5e1">RF 0.851 · LR 0.764 · Brier 0.079 (rain 23.9%)</text>
+<text x="220" y="144" text-anchor="end" font-size="12" font-weight="600" fill="#f1f5f9">Kochi (Coastal)</text>
+<rect x="232" y="130" width="372.0" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="144" width="355.4" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="614.0" y="145" font-size="11" fill="#cbd5e1">RF 0.865 · LR 0.826 · Brier 0.105 (rain 33.0%)</text>
+<text x="220" y="181" text-anchor="end" font-size="12" font-weight="600" fill="#f1f5f9">Jaisalmer (Arid)</text>
+<rect x="232" y="167" width="172.0" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="181" width="130.9" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="414.0" y="182" font-size="11" fill="#cbd5e1">RF 0.400 · LR 0.304 · Brier 0.017 (rain 2.2%)</text>
+<text x="220" y="218" text-anchor="end" font-size="12" font-weight="600" fill="#f1f5f9">New Delhi (Urban)</text>
+<rect x="232" y="204" width="285.5" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="218" width="257.1" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="527.5" y="219" font-size="11" fill="#cbd5e1">RF 0.664 · LR 0.598 · Brier 0.065 (rain 12.3%)</text>
+<text x="220" y="255" text-anchor="end" font-size="12" font-weight="400" fill="#f1f5f9">Panaji (Goa)</text>
+<rect x="232" y="241" width="421.2" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="255" width="417.9" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="663.2" y="256" font-size="11" fill="#cbd5e1">RF 0.979 · LR 0.972 · Brier 0.044 (rain 35.8%)</text>
+<text x="220" y="292" text-anchor="end" font-size="12" font-weight="400" fill="#f1f5f9">Mumbai (Maharashtra)</text>
+<rect x="232" y="278" width="413.7" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="292" width="402.7" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="655.7" y="293" font-size="11" fill="#cbd5e1">RF 0.962 · LR 0.936 · Brier 0.051 (rain 31.0%)</text>
+<text x="220" y="329" text-anchor="end" font-size="12" font-weight="400" fill="#f1f5f9">Lucknow (Uttar Pradesh)</text>
+<rect x="232" y="315" width="282.4" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="329" width="267.4" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="524.4" y="330" font-size="11" fill="#cbd5e1">RF 0.657 · LR 0.622 · Brier 0.068 (rain 13.0%)</text>
+<text x="220" y="366" text-anchor="end" font-size="12" font-weight="400" fill="#f1f5f9">Hisar (Haryana)</text>
+<rect x="232" y="352" width="274.5" height="11" rx="3" fill="#38bdf8"/>
+<rect x="232" y="366" width="256.1" height="11" rx="3" fill="#a78bfa" fill-opacity="0.85"/>
+<text x="516.5" y="367" font-size="11" fill="#cbd5e1">RF 0.638 · LR 0.596 · Brier 0.052 (rain 9.4%)</text>
+</svg>

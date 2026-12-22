@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400" role="img" aria-label="Test Split (2025) Model Comparison — india-v2" style="font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;background:#0b1324;color:#e2e8f0;border-radius:14px">
+<rect width="860" height="400" rx="14" fill="#0b1324"/>
+<text x="28" y="34" font-size="16" font-weight="600" fill="#f8fafc">Test Split (2025) Model Comparison — india-v2</text>
+<text x="28" y="56" font-size="12" fill="#94a3b8">N = 315,144 hours across 36 sites · Brier score (lower is better): RF 0.0737 | LR 0.0882 | Persistence 0.1413</text>
+<rect x="28" y="72" width="12" height="12" rx="3" fill="#38bdf8"/>
+<text x="46" y="82" font-size="12" fill="#cbd5e1">Random Forest</text>
+<rect x="198" y="72" width="12" height="12" rx="3" fill="#a78bfa"/>
+<text x="216" y="82" font-size="12" fill="#cbd5e1">Logistic Regression</text>
+<rect x="368" y="72" width="12" height="12" rx="3" fill="#fb923c"/>
+<text x="386" y="82" font-size="12" fill="#cbd5e1">Persistence Baseline</text>
+<line x1="64" y1="340.0" x2="824" y2="340.0" stroke="#1e293b" stroke-width="1"/>
+<text x="54" y="344.0" text-anchor="end" font-size="11" fill="#64748b">0.00</text>
+<line x1="64" y1="282.0" x2="824" y2="282.0" stroke="#1e293b" stroke-width="1"/>
+<text x="54" y="286.0" text-anchor="end" font-size="11" fill="#64748b">0.25</text>
+<line x1="64" y1="224.0" x2="824" y2="224.0" stroke="#1e293b" stroke-width="1"/>
+<text x="54" y="228.0" text-anchor="end" font-size="11" fill="#64748b">0.50</text>
+<line x1="64" y1="166.0" x2="824" y2="166.0" stroke="#1e293b" stroke-width="1"/>
+<text x="54" y="170.0" text-anchor="end" font-size="11" fill="#64748b">0.75</text>
+<line x1="64" y1="108.0" x2="824" y2="108.0" stroke="#1e293b" stroke-width="1"/>
+<text x="54" y="112.0" text-anchor="end" font-size="11" fill="#64748b">1.00</text>
+<text x="140.0" y="362" text-anchor="middle" font-size="12" fill="#cbd5e1">PR-AUC</text>
+<rect x="83.0" y="143.1" width="34" height="196.9" rx="4" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="100.0" y="137.1" text-anchor="middle" font-size="10" fill="#e2e8f0">0.849</text>
+<rect x="123.0" y="156.5" width="34" height="183.5" rx="4" fill="#a78bfa" fill-opacity="0.9"/>
+<text x="140.0" y="150.5" text-anchor="middle" font-size="10" fill="#e2e8f0">0.791</text>
+<rect x="163.0" y="216.8" width="34" height="123.2" rx="4" fill="#fb923c" fill-opacity="0.9"/>
+<text x="180.0" y="210.8" text-anchor="middle" font-size="10" fill="#e2e8f0">0.531</text>
+<text x="292.0" y="362" text-anchor="middle" font-size="12" fill="#cbd5e1">F1 (0.50)</text>
+<rect x="235.0" y="166.1" width="34" height="173.9" rx="4" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="252.0" y="160.1" text-anchor="middle" font-size="10" fill="#e2e8f0">0.749</text>
+<rect x="275.0" y="185.8" width="34" height="154.2" rx="4" fill="#a78bfa" fill-opacity="0.9"/>
+<text x="292.0" y="179.8" text-anchor="middle" font-size="10" fill="#e2e8f0">0.665</text>
+<rect x="315.0" y="182.6" width="34" height="157.4" rx="4" fill="#fb923c" fill-opacity="0.9"/>
+<text x="332.0" y="176.6" text-anchor="middle" font-size="10" fill="#e2e8f0">0.678</text>
+<text x="444.0" y="362" text-anchor="middle" font-size="12" fill="#cbd5e1">Precision</text>
+<rect x="387.0" y="156.2" width="34" height="183.8" rx="4" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="404.0" y="150.2" text-anchor="middle" font-size="10" fill="#e2e8f0">0.792</text>
+<rect x="427.0" y="151.1" width="34" height="188.9" rx="4" fill="#a78bfa" fill-opacity="0.9"/>
+<text x="444.0" y="145.1" text-anchor="middle" font-size="10" fill="#e2e8f0">0.814</text>
+<rect x="467.0" y="182.6" width="34" height="157.4" rx="4" fill="#fb923c" fill-opacity="0.9"/>
+<text x="484.0" y="176.6" text-anchor="middle" font-size="10" fill="#e2e8f0">0.679</text>
+<text x="596.0" y="362" text-anchor="middle" font-size="12" fill="#cbd5e1">Recall</text>
+<rect x="539.0" y="175.1" width="34" height="164.9" rx="4" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="556.0" y="169.1" text-anchor="middle" font-size="10" fill="#e2e8f0">0.711</text>
+<rect x="579.0" y="209.8" width="34" height="130.2" rx="4" fill="#a78bfa" fill-opacity="0.9"/>
+<text x="596.0" y="203.8" text-anchor="middle" font-size="10" fill="#e2e8f0">0.561</text>
+<rect x="619.0" y="182.6" width="34" height="157.4" rx="4" fill="#fb923c" fill-opacity="0.9"/>
+<text x="636.0" y="176.6" text-anchor="middle" font-size="10" fill="#e2e8f0">0.678</text>
+<text x="748.0" y="362" text-anchor="middle" font-size="12" fill="#cbd5e1">Accuracy</text>
+<rect x="691.0" y="132.2" width="34" height="207.8" rx="4" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="708.0" y="126.2" text-anchor="middle" font-size="10" fill="#e2e8f0">0.896</text>
+<rect x="731.0" y="136.9" width="34" height="203.1" rx="4" fill="#a78bfa" fill-opacity="0.9"/>
+<text x="748.0" y="130.9" text-anchor="middle" font-size="10" fill="#e2e8f0">0.876</text>
+<rect x="771.0" y="140.8" width="34" height="199.2" rx="4" fill="#fb923c" fill-opacity="0.9"/>
+<text x="788.0" y="134.8" text-anchor="middle" font-size="10" fill="#e2e8f0">0.859</text>
+</svg>

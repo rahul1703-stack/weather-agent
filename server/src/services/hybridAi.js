@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
 import { cache } from '../middleware/cache.js';
 import { logger } from '../utils/logger.js';
+import { waitForLocalMlReady } from './mlLauncher.js';
 
 const LOCAL_EVAL_PATH = fileURLToPath(new URL('../../../ml/artifacts/india-v2/evaluation.json', import.meta.url));
 const INDIA_ENVELOPE = { minLat: 6, maxLat: 38, minLon: 68, maxLon: 98 };
@@ -316,6 +317,7 @@ export async function assessHybrid(weather, regional, lat, lon, countryCode = ''
 
   try {
     const mlResult = await cache.getOrFetch(cacheKey, config.cacheTTL.ml, async () => {
+      await waitForLocalMlReady(Math.min(4500, config.mlTimeoutMs));
       const response = await fetch(`${config.mlServiceUrl}/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -345,6 +347,7 @@ export async function getModelMetadata() {
   if (cached) return cached;
 
   try {
+    await waitForLocalMlReady(Math.min(4500, config.mlTimeoutMs));
     const response = await fetch(`${config.mlServiceUrl}/metadata`, {
       signal: AbortSignal.timeout(config.mlTimeoutMs),
     });

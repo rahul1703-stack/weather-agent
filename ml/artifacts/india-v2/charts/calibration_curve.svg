@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" width="680" height="420" role="img" aria-label="Test Split (2025) Probability Calibration Curve" style="font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;background:#0b1324;color:#e2e8f0;border-radius:14px">
+<rect width="680" height="420" rx="14" fill="#0b1324"/>
+<text x="28" y="34" font-size="16" font-weight="600" fill="#f8fafc">Test Split (2025) Probability Calibration Curve</text>
+<text x="28" y="56" font-size="12" fill="#94a3b8">Dashed line = perfect calibration · Points show 10-bin observed rain rate vs predicted probability</text>
+<rect x="90" y="90" width="280" height="280" fill="#111c33" stroke="#334155"/>
+<line x1="90" y1="370" x2="370" y2="90" stroke="#64748b" stroke-dasharray="5 5" stroke-width="1.5"/>
+<text x="90.0" y="388" text-anchor="middle" font-size="11" fill="#94a3b8">0.00</text>
+<text x="82" y="374.0" text-anchor="end" font-size="11" fill="#94a3b8">0.00</text>
+<text x="160.0" y="388" text-anchor="middle" font-size="11" fill="#94a3b8">0.25</text>
+<text x="82" y="304.0" text-anchor="end" font-size="11" fill="#94a3b8">0.25</text>
+<text x="230.0" y="388" text-anchor="middle" font-size="11" fill="#94a3b8">0.50</text>
+<text x="82" y="234.0" text-anchor="end" font-size="11" fill="#94a3b8">0.50</text>
+<text x="300.0" y="388" text-anchor="middle" font-size="11" fill="#94a3b8">0.75</text>
+<text x="82" y="164.0" text-anchor="end" font-size="11" fill="#94a3b8">0.75</text>
+<text x="370.0" y="388" text-anchor="middle" font-size="11" fill="#94a3b8">1.00</text>
+<text x="82" y="94.0" text-anchor="end" font-size="11" fill="#94a3b8">1.00</text>
+<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="95.2,366.5 131.0,333.9 159.3,304.6 187.4,275.6 215.9,242.1 244.0,211.0 272.1,182.1 300.1,149.3 328.3,120.5 356.4,96.7"/>
+<circle cx="95.2" cy="366.5" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="131.0" cy="333.9" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="159.3" cy="304.6" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="187.4" cy="275.6" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="215.9" cy="242.1" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="244.0" cy="211.0" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="272.1" cy="182.1" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="300.1" cy="149.3" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="328.3" cy="120.5" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="356.4" cy="96.7" r="4.5" fill="#38bdf8" stroke="#0b1324" stroke-width="1.5"/>
+<polyline fill="none" stroke="#a78bfa" stroke-width="2.5" points="100.6,363.8 130.0,333.2 158.9,288.1 187.2,245.4 215.3,210.2 243.5,187.8 271.4,164.8 299.8,151.8 328.5,138.5 363.4,113.3"/>
+<circle cx="100.6" cy="363.8" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="130.0" cy="333.2" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="158.9" cy="288.1" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="187.2" cy="245.4" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="215.3" cy="210.2" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="243.5" cy="187.8" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="271.4" cy="164.8" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="299.8" cy="151.8" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="328.5" cy="138.5" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<circle cx="363.4" cy="113.3" r="4.5" fill="#a78bfa" stroke="#0b1324" stroke-width="1.5"/>
+<rect x="415" y="110" width="12" height="12" rx="3" fill="#38bdf8"/><text x="433" y="120" font-size="12" fill="#e2e8f0">Random Forest</text>
+<rect x="415" y="134" width="12" height="12" rx="3" fill="#a78bfa"/><text x="433" y="144" font-size="12" fill="#e2e8f0">Logistic Regression</text>
+</svg>

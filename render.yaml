@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: skyguard-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DISABLE_ML_COLLECTOR
+        value: "1"
+      - key: ML_PYTHON_PATH
+        value: /opt/ml-venv/bin/python
+      - key: ML_SERVICE_URL
+        value: http://127.0.0.1:8001
+      - key: CORS_ORIGINS
+        sync: false
+      - key: OPENWEATHERMAP_API_KEY
+        sync: false
+      - key: ACCUWEATHER_API_KEY
+        sync: false
+      - key: INDIAN_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

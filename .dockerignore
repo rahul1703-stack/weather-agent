@@ -1,0 +1,13 @@
+node_modules/
+client/node_modules/
+server/node_modules/
+ml/.venv/
+ml/data/
+ml/artifacts/india-v1/
+server/data/
+client/dist/
+.git/
+*.log
+.env
+server/.env
+client/.env

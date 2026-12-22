@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 310" width="920" height="310" role="img" aria-label="Test Split (2025) Confusion Matrices (Threshold = 0.50)" style="font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;background:#0b1324;color:#e2e8f0;border-radius:14px">
+<rect width="920" height="310" rx="14" fill="#0b1324"/>
+<text x="28" y="34" font-size="16" font-weight="600" fill="#f8fafc">Test Split (2025) Confusion Matrices (Threshold = 0.50)</text>
+<text x="28" y="56" font-size="12" fill="#94a3b8">Rows: Actual Dry / Rain (≥1 mm next 6h) · Columns: Predicted Dry / Rain</text>
+<rect x="28" y="78" width="276" height="206" rx="12" fill="#111c33" stroke="#1e293b"/>
+<text x="44" y="104" font-size="13" font-weight="600" fill="#38bdf8">Random Forest (0.50)</text>
+<rect x="44" y="124" width="114" height="68" rx="8" fill="#164e63" stroke="#334155" stroke-width="0.8"/>
+<text x="54" y="144" font-size="10" fill="#cbd5e1">TN (Dry/Dry)</text>
+<text x="54" y="166" font-size="15" font-weight="700" fill="#f8fafc">233,022</text>
+<text x="54" y="182" font-size="10" fill="#94a3b8">73.9%</text>
+<rect x="170" y="124" width="114" height="68" rx="8" fill="#451a03" stroke="#334155" stroke-width="0.8"/>
+<text x="180" y="144" font-size="10" fill="#cbd5e1">FP (False Alarm)</text>
+<text x="180" y="166" font-size="15" font-weight="700" fill="#f8fafc">12,897</text>
+<text x="180" y="182" font-size="10" fill="#94a3b8">4.1%</text>
+<rect x="44" y="204" width="114" height="68" rx="8" fill="#4c1d24" stroke="#334155" stroke-width="0.8"/>
+<text x="54" y="224" font-size="10" fill="#cbd5e1">FN (Missed Rain)</text>
+<text x="54" y="246" font-size="15" font-weight="700" fill="#f8fafc">20,007</text>
+<text x="54" y="262" font-size="10" fill="#94a3b8">6.3%</text>
+<rect x="170" y="204" width="114" height="68" rx="8" fill="#14532d" stroke="#334155" stroke-width="0.8"/>
+<text x="180" y="224" font-size="10" fill="#cbd5e1">TP (Hit Rain)</text>
+<text x="180" y="246" font-size="15" font-weight="700" fill="#f8fafc">49,218</text>
+<text x="180" y="262" font-size="10" fill="#94a3b8">15.6%</text>
+<rect x="322" y="78" width="276" height="206" rx="12" fill="#111c33" stroke="#1e293b"/>
+<text x="338" y="104" font-size="13" font-weight="600" fill="#a78bfa">Logistic Regression (0.50)</text>
+<rect x="338" y="124" width="114" height="68" rx="8" fill="#164e63" stroke="#334155" stroke-width="0.8"/>
+<text x="348" y="144" font-size="10" fill="#cbd5e1">TN (Dry/Dry)</text>
+<text x="348" y="166" font-size="15" font-weight="700" fill="#f8fafc">237,063</text>
+<text x="348" y="182" font-size="10" fill="#94a3b8">75.2%</text>
+<rect x="464" y="124" width="114" height="68" rx="8" fill="#451a03" stroke="#334155" stroke-width="0.8"/>
+<text x="474" y="144" font-size="10" fill="#cbd5e1">FP (False Alarm)</text>
+<text x="474" y="166" font-size="15" font-weight="700" fill="#f8fafc">8,856</text>
+<text x="474" y="182" font-size="10" fill="#94a3b8">2.8%</text>
+<rect x="338" y="204" width="114" height="68" rx="8" fill="#4c1d24" stroke="#334155" stroke-width="0.8"/>
+<text x="348" y="224" font-size="10" fill="#cbd5e1">FN (Missed Rain)</text>
+<text x="348" y="246" font-size="15" font-weight="700" fill="#f8fafc">30,372</text>
+<text x="348" y="262" font-size="10" fill="#94a3b8">9.6%</text>
+<rect x="464" y="204" width="114" height="68" rx="8" fill="#14532d" stroke="#334155" stroke-width="0.8"/>
+<text x="474" y="224" font-size="10" fill="#cbd5e1">TP (Hit Rain)</text>
+<text x="474" y="246" font-size="15" font-weight="700" fill="#f8fafc">38,853</text>
+<text x="474" y="262" font-size="10" fill="#94a3b8">12.3%</text>
+<rect x="616" y="78" width="276" height="206" rx="12" fill="#111c33" stroke="#1e293b"/>
+<text x="632" y="104" font-size="13" font-weight="600" fill="#fb923c">Persistence Baseline</text>
+<rect x="632" y="124" width="114" height="68" rx="8" fill="#164e63" stroke="#334155" stroke-width="0.8"/>
+<text x="642" y="144" font-size="10" fill="#cbd5e1">TN (Dry/Dry)</text>
+<text x="642" y="166" font-size="15" font-weight="700" fill="#f8fafc">223,670</text>
+<text x="642" y="182" font-size="10" fill="#94a3b8">71.0%</text>
+<rect x="758" y="124" width="114" height="68" rx="8" fill="#451a03" stroke="#334155" stroke-width="0.8"/>
+<text x="768" y="144" font-size="10" fill="#cbd5e1">FP (False Alarm)</text>
+<text x="768" y="166" font-size="15" font-weight="700" fill="#f8fafc">22,249</text>
+<text x="768" y="182" font-size="10" fill="#94a3b8">7.1%</text>
+<rect x="632" y="204" width="114" height="68" rx="8" fill="#4c1d24" stroke="#334155" stroke-width="0.8"/>
+<text x="642" y="224" font-size="10" fill="#cbd5e1">FN (Missed Rain)</text>
+<text x="642" y="246" font-size="15" font-weight="700" fill="#f8fafc">22,267</text>
+<text x="642" y="262" font-size="10" fill="#94a3b8">7.1%</text>
+<rect x="758" y="204" width="114" height="68" rx="8" fill="#14532d" stroke="#334155" stroke-width="0.8"/>
+<text x="768" y="224" font-size="10" fill="#cbd5e1">TP (Hit Rain)</text>
+<text x="768" y="246" font-size="15" font-weight="700" fill="#f8fafc">46,958</text>
+<text x="768" y="262" font-size="10" fill="#94a3b8">14.9%</text>
+</svg>

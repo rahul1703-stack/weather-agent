@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" role="img" aria-label="Feature Importance (Random Forest MDI) &amp; Standardized Coefficients (Logistic Regression)" style="font-family:Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;background:#0b1324;color:#e2e8f0;border-radius:14px">
+<rect width="900" height="520" rx="14" fill="#0b1324"/>
+<text x="28" y="34" font-size="16" font-weight="600" fill="#f8fafc">Feature Importance (Random Forest MDI) &amp; Standardized Coefficients (Logistic Regression)</text>
+<text x="28" y="56" font-size="12" fill="#94a3b8">Left: Random Forest share of total variance reduction · Right: Linear log-odds direction (+ increases rain prob)</text>
+<text x="172" y="100" text-anchor="end" font-size="12" fill="#e2e8f0">rain</text>
+<rect x="184" y="88" width="250.0" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="440.0" y="100" font-size="11" fill="#cbd5e1">32.2%</text>
+<line x1="665" y1="86" x2="665" y2="106" stroke="#334155" stroke-width="1"/>
+<rect x="665.0" y="88" width="145.0" height="15" rx="3" fill="#22c55e" fill-opacity="0.88"/>
+<text x="816.0" y="100" text-anchor="start" font-size="11" fill="#cbd5e1">+1.96</text>
+<text x="172" y="127" text-anchor="end" font-size="12" fill="#e2e8f0">rain_24h</text>
+<rect x="184" y="115" width="199.0" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="389.0" y="127" font-size="11" fill="#cbd5e1">25.6%</text>
+<line x1="665" y1="113" x2="665" y2="133" stroke="#334155" stroke-width="1"/>
+<rect x="665.0" y="115" width="43.2" height="15" rx="3" fill="#22c55e" fill-opacity="0.88"/>
+<text x="714.2" y="127" text-anchor="start" font-size="11" fill="#cbd5e1">+0.58</text>
+<text x="172" y="154" text-anchor="end" font-size="12" fill="#e2e8f0">rain_6h</text>
+<rect x="184" y="142" width="151.9" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="341.9" y="154" font-size="11" fill="#cbd5e1">19.6%</text>
+<line x1="665" y1="140" x2="665" y2="160" stroke="#334155" stroke-width="1"/>
+<rect x="664.0" y="142" width="1.5" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="658.0" y="154" text-anchor="end" font-size="11" fill="#cbd5e1">-0.01</text>
+<text x="172" y="181" text-anchor="end" font-size="12" fill="#e2e8f0">relative_humidity_2m</text>
+<rect x="184" y="169" width="36.0" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="226.0" y="181" font-size="11" fill="#cbd5e1">4.6%</text>
+<line x1="665" y1="167" x2="665" y2="187" stroke="#334155" stroke-width="1"/>
+<rect x="665.0" y="169" width="81.7" height="15" rx="3" fill="#22c55e" fill-opacity="0.88"/>
+<text x="752.7" y="181" text-anchor="start" font-size="11" fill="#cbd5e1">+1.10</text>
+<text x="172" y="208" text-anchor="end" font-size="12" fill="#e2e8f0">season_cos</text>
+<rect x="184" y="196" width="22.1" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="212.1" y="208" font-size="11" fill="#cbd5e1">2.8%</text>
+<line x1="665" y1="194" x2="665" y2="214" stroke="#334155" stroke-width="1"/>
+<rect x="623.1" y="196" width="41.9" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="617.1" y="208" text-anchor="end" font-size="11" fill="#cbd5e1">-0.57</text>
+<text x="172" y="235" text-anchor="end" font-size="12" fill="#e2e8f0">temperature_change_3h</text>
+<rect x="184" y="223" width="19.3" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="209.3" y="235" font-size="11" fill="#cbd5e1">2.5%</text>
+<line x1="665" y1="221" x2="665" y2="241" stroke="#334155" stroke-width="1"/>
+<rect x="665.0" y="223" width="47.1" height="15" rx="3" fill="#22c55e" fill-opacity="0.88"/>
+<text x="718.1" y="235" text-anchor="start" font-size="11" fill="#cbd5e1">+0.64</text>
+<text x="172" y="262" text-anchor="end" font-size="12" fill="#e2e8f0">pressure_msl</text>
+<rect x="184" y="250" width="15.2" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="205.2" y="262" font-size="11" fill="#cbd5e1">2.0%</text>
+<line x1="665" y1="248" x2="665" y2="268" stroke="#334155" stroke-width="1"/>
+<rect x="652.1" y="250" width="12.9" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="646.1" y="262" text-anchor="end" font-size="11" fill="#cbd5e1">-0.17</text>
+<text x="172" y="289" text-anchor="end" font-size="12" fill="#e2e8f0">hour_cos</text>
+<rect x="184" y="277" width="14.1" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="204.1" y="289" font-size="11" fill="#cbd5e1">1.8%</text>
+<line x1="665" y1="275" x2="665" y2="295" stroke="#334155" stroke-width="1"/>
+<rect x="635.2" y="277" width="29.8" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="629.2" y="289" text-anchor="end" font-size="11" fill="#cbd5e1">-0.40</text>
+<text x="172" y="316" text-anchor="end" font-size="12" fill="#e2e8f0">temperature_2m</text>
+<rect x="184" y="304" width="12.4" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="202.4" y="316" font-size="11" fill="#cbd5e1">1.6%</text>
+<line x1="665" y1="302" x2="665" y2="322" stroke="#334155" stroke-width="1"/>
+<rect x="648.6" y="304" width="16.4" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="642.6" y="316" text-anchor="end" font-size="11" fill="#cbd5e1">-0.22</text>
+<text x="172" y="343" text-anchor="end" font-size="12" fill="#e2e8f0">longitude</text>
+<rect x="184" y="331" width="10.8" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="200.8" y="343" font-size="11" fill="#cbd5e1">1.4%</text>
+<line x1="665" y1="329" x2="665" y2="349" stroke="#334155" stroke-width="1"/>
+<rect x="665.0" y="331" width="4.9" height="15" rx="3" fill="#22c55e" fill-opacity="0.88"/>
+<text x="675.9" y="343" text-anchor="start" font-size="11" fill="#cbd5e1">+0.07</text>
+<text x="172" y="370" text-anchor="end" font-size="12" fill="#e2e8f0">season_sin</text>
+<rect x="184" y="358" width="10.6" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="200.6" y="370" font-size="11" fill="#cbd5e1">1.4%</text>
+<line x1="665" y1="356" x2="665" y2="376" stroke="#334155" stroke-width="1"/>
+<rect x="658.4" y="358" width="6.6" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="652.4" y="370" text-anchor="end" font-size="11" fill="#cbd5e1">-0.09</text>
+<text x="172" y="397" text-anchor="end" font-size="12" fill="#e2e8f0">wind_speed_10m</text>
+<rect x="184" y="385" width="9.7" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="199.7" y="397" font-size="11" fill="#cbd5e1">1.2%</text>
+<line x1="665" y1="383" x2="665" y2="403" stroke="#334155" stroke-width="1"/>
+<rect x="664.8" y="385" width="1.5" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="658.8" y="397" text-anchor="end" font-size="11" fill="#cbd5e1">-0.00</text>
+<text x="172" y="424" text-anchor="end" font-size="12" fill="#e2e8f0">latitude</text>
+<rect x="184" y="412" width="9.3" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="199.3" y="424" font-size="11" fill="#cbd5e1">1.2%</text>
+<line x1="665" y1="410" x2="665" y2="430" stroke="#334155" stroke-width="1"/>
+<rect x="655.9" y="412" width="9.1" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="649.9" y="424" text-anchor="end" font-size="11" fill="#cbd5e1">-0.12</text>
+<text x="172" y="451" text-anchor="end" font-size="12" fill="#e2e8f0">hour_sin</text>
+<rect x="184" y="439" width="8.6" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="198.6" y="451" font-size="11" fill="#cbd5e1">1.1%</text>
+<line x1="665" y1="437" x2="665" y2="457" stroke="#334155" stroke-width="1"/>
+<rect x="644.2" y="439" width="20.8" height="15" rx="3" fill="#f43f5e" fill-opacity="0.88"/>
+<text x="638.2" y="451" text-anchor="end" font-size="11" fill="#cbd5e1">-0.28</text>
+<text x="172" y="478" text-anchor="end" font-size="12" fill="#e2e8f0">pressure_change_3h</text>
+<rect x="184" y="466" width="7.8" height="15" rx="3" fill="#38bdf8" fill-opacity="0.9"/>
+<text x="197.8" y="478" font-size="11" fill="#cbd5e1">1.0%</text>
+<line x1="665" y1="464" x2="665" y2="484" stroke="#334155" stroke-width="1"/>
+<rect x="665.0" y="466" width="4.0" height="15" rx="3" fill="#22c55e" fill-opacity="0.88"/>
+<text x="675.0" y="478" text-anchor="start" font-size="11" fill="#cbd5e1">+0.05</text>
+</svg>
