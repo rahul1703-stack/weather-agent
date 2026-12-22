@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { once } from 'node:events';
 import hazards from '../src/routes/hazards.js';
+import { filterByProximity } from '../src/services/hazards/sachet.js';
 import { computeRiskScores } from '../src/services/riskEngine.js';
 import { getWeather } from '../src/services/openMeteo.js';
 import { evaluateWeatherChangeBriefs } from '../../client/src/utils/weatherChangeRules.js';
@@ -41,7 +42,8 @@ test('valid zeros are distinct from absent measurements', () => {
   assert.equal(result.scores.storm, null);
   assert.equal(result.scores.cyclone, null);
   assert.equal(result.scores.heatwave, 0);
-  assert.equal(result.overallScore, null);
+  assert.equal(result.overallScore, 0);
+  assert.equal(result.meta.incomplete, true);
 });
 
 test('incomplete rainfall windows stay unknown even with a daily total', () => {
@@ -53,10 +55,11 @@ test('incomplete rainfall windows stay unknown even with a daily total', () => {
   assert.equal(assess(weather).scores.flood, null);
 });
 
-test('a failed feed cannot clear risk or hide known elevated scores', () => {
+test('a failed feed preserves available scores and marks coverage incomplete', () => {
   const feeds = { usgs: null, degraded: true };
   const weather = forecast();
-  assert.equal(assess(weather, feeds).overallTier.name, 'Unknown');
+  assert.equal(assess(weather, feeds).overallScore, 0);
+  assert.equal(assess(weather, feeds).meta.incomplete, true);
   weather.hourly.precipitation.fill(10);
   const result = assess(weather, feeds);
   assert.equal(result.overallTier.name, 'Red');
@@ -69,7 +72,27 @@ test('official warnings stay separate from computed scores', () => {
   const result = assess(forecast(), { sachet: [warning] });
   assert.equal(result.scores.flood, 0);
   assert.equal(result.officialWarnings[0].instruction, warning.instruction);
-  assert.equal(result.overallTier.name, 'Unknown');
+  assert.equal(result.overallScore, 0);
+  assert.equal(result.overallTier.name, 'Green');
+  assert.equal(result.meta.incomplete, false);
+  assert.doesNotMatch(result.overallTier.label, /all clear/i);
+  const missing = assess(null, { sachet: [warning] });
+  assert.equal(missing.overallScore, null);
+  assert.equal(missing.officialWarnings.length, 1);
+});
+
+test('expired advisories are excluded from nearby reports', () => {
+  const place = { latitude: 10, longitude: 76 };
+  const alerts = ['Wed Dec 23 15:12:00 IST 2020', '2020-12-20T01:00:00Z', null, '2099-01-01T00:00:00Z'];
+  const nearby = filterByProximity(alerts.map(expires => ({ ...place, expires })), 10, 76);
+  assert.deepEqual(nearby.map(a => a.expires), alerts.slice(2));
+});
+
+test('an unavailable optional source does not erase valid category scores', () => {
+  const result = assess(forecast(), { degraded: true });
+  assert.equal(result.overallScore, 0);
+  assert.equal(result.meta.incomplete, true);
+  assert.equal(assess(null, { usgs: null }).overallTier.name, 'Unknown');
 });
 
 test('losing data does not generate an advisory downgrade', () => {
@@ -80,6 +103,18 @@ test('losing data does not generate an advisory downgrade', () => {
     prevSnapshot: snapshot('Red'), nextSnapshot: snapshot('Unknown'),
   });
   assert.equal(briefs.some(b => b.kind === 'alert-change'), false);
+});
+
+test('a lower estimate never announces a downgrade while an advisory is present', () => {
+  const snapshot = (name, warnings) => ({
+    locationKey: 'example', weather: forecast(),
+    hazardData: { overallTier: { name }, officialWarnings: warnings },
+  });
+  const warnings = [{ title: 'Example warning' }];
+  const briefs = evaluateWeatherChangeBriefs({
+    prevSnapshot: snapshot('Red', warnings), nextSnapshot: snapshot('Green', warnings),
+  });
+  assert.equal(briefs.some(b => b.kind === 'alert-change' && b.tone === 'positive'), false);
 });
 
 test('hourly requests include hazard fields while retaining unit preferences', async t => {

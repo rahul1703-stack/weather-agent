@@ -3,7 +3,7 @@
  * Scores each hazard category 0–100 using meteorologically sound formulas.
  *
  * Four-tier severity mapping:
- *   0–25  → Green  (All clear / Normal conditions)
+ *   0–25  → Green  (Low estimated risk)
  *   26–50 → Yellow (Be Aware / Moderate elevation)
  *   51–75 → Orange (Take Precautions / Severe threshold crossed)
  *   76–100→ Red    (Immediate Action / Extreme emergency)
@@ -14,7 +14,7 @@ const UNKNOWN = { name: 'Unknown', label: 'Risk unavailable', color: '#94a3b8' }
 // ─── TIER DEFINITIONS ──────────────────────────────────────
 
 const TIERS = [
-  { name: 'Green', min: 0, max: 25, color: 'hsl(145, 65%, 42%)', label: 'All Clear' },
+  { name: 'Green', min: 0, max: 25, color: 'hsl(145, 65%, 42%)', label: 'Low estimated risk' },
   { name: 'Yellow', min: 26, max: 50, color: 'hsl(45, 90%, 55%)', label: 'Be Aware' },
   { name: 'Orange', min: 51, max: 75, color: 'hsl(25, 95%, 55%)', label: 'Take Precautions' },
   { name: 'Red', min: 76, max: 100, color: 'hsl(0, 80%, 55%)', label: 'Immediate Action' },
@@ -258,11 +258,14 @@ export function computeRiskScores(weather, hazardData, lat, lon, countryCode = '
     (w) => (w.distanceKm == null || w.distanceKm <= 200)
   );
 
-  // Keep known elevated risks visible, but never infer an all-clear from incomplete inputs.
-  const available = Object.values(scores).filter(Number.isFinite);
-  const incomplete = available.length < Object.keys(scores).length || Boolean(hazardData.degraded);
-  const highest = available.length ? Math.max(...available) : null;
-  const overallScore = (incomplete || officialWarnings.length) && highest <= TIERS[0].max ? null : highest;
+  // Event-feed coverage and official notices do not change a calculated score.
+  // An empty earthquake feed alone cannot establish local weather risk.
+  const { seismic, ...weatherScores } = scores;
+  const available = Object.values(weatherScores).filter(Number.isFinite);
+  const incomplete = available.length < Object.keys(weatherScores).length ||
+    !Number.isFinite(seismic) || Boolean(hazardData.degraded);
+  if (Number.isFinite(seismic) && (available.length || seismic > 0)) available.push(seismic);
+  const overallScore = available.length ? Math.max(...available) : null;
   const overallTier = getTier(overallScore);
 
   // Per-category tiers
@@ -278,6 +281,8 @@ export function computeRiskScores(weather, hazardData, lat, lon, countryCode = '
     overallTier,
     officialWarnings: officialWarnings.map((w) => ({
       title: w.title,
+      distanceKm: w.distanceKm,
+      expires: w.expires,
       severity: w.originalSeverity || w.alertLevel,
       source: w.source,
       description: w.description,

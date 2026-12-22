@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { LuArrowUpRight, LuRadar, LuShieldCheck, LuTriangleAlert } from 'react-icons/lu';
+import { LuArrowUpRight, LuRadar } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import LiquidGlass from '../ui/LiquidGlass';
 
@@ -19,25 +19,6 @@ const CATEGORY_COLORS = {
   Heatwave: '#eab308',
 };
 
-const TIER_BADGES = {
-  light: {
-    Green: { color: '#15803d', bg: 'rgba(255, 255, 255, 0.52)', border: 'rgba(21, 128, 61, 0.36)' },
-    Yellow: { color: '#a16207', bg: 'rgba(255, 255, 255, 0.52)', border: 'rgba(161, 98, 7, 0.38)' },
-    Orange: { color: '#c2410c', bg: 'rgba(255, 255, 255, 0.52)', border: 'rgba(194, 65, 12, 0.38)' },
-    Red: { color: '#b91c1c', bg: 'rgba(255, 255, 255, 0.56)', border: 'rgba(185, 28, 28, 0.42)' },
-  },
-  dark: {
-    Green: { color: '#4ade80', bg: 'rgba(6, 12, 26, 0.54)', border: 'rgba(74, 222, 128, 0.42)' },
-    Yellow: { color: '#facc15', bg: 'rgba(6, 12, 26, 0.54)', border: 'rgba(250, 204, 21, 0.42)' },
-    Orange: { color: '#fb923c', bg: 'rgba(6, 12, 26, 0.54)', border: 'rgba(251, 146, 60, 0.44)' },
-    Red: { color: '#f87171', bg: 'rgba(6, 12, 26, 0.58)', border: 'rgba(248, 113, 113, 0.48)' },
-  },
-};
-
-/**
- * EmbeddedRadarPanel — Live proximity radar canvas embedded on the Forecast Desk.
- * Plots nearby SACHET/GDACS/USGS/EONET events around the active coordinates.
- */
 function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
   const skyTone = useAppStore((s) => s.skyTone);
   const canvasRef = useRef(null);
@@ -46,10 +27,6 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   const hazards = useMemo(() => hazardData?.hazards ?? [], [hazardData?.hazards]);
-  const tierName = hazardData?.overallTier?.name || 'Unknown';
-  const tierPalette = skyTone === 'dark' ? TIER_BADGES.dark : TIER_BADGES.light;
-  const tierStyle = tierPalette[tierName] || { color: 'var(--text-secondary)', bg: 'var(--pill-bg)', border: 'var(--border-hairline)' };
-
   const lat = location?.latitude != null ? Number(location.latitude) : 28.6139;
   const lon = location?.longitude != null ? Number(location.longitude) : 77.209;
 
@@ -194,18 +171,6 @@ function EmbeddedRadarPanel({ hazardData, location, onOpenExplore }) {
           </div>
 
           <div className="flex items-center gap-2">
-            <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border tabular-nums"
-              style={{
-                color: tierStyle.color,
-                backgroundColor: tierStyle.bg,
-                borderColor: tierStyle.border,
-              }}
-            >
-              {tierName === 'Green' ? <LuShieldCheck size={12} /> : <LuTriangleAlert size={12} />}
-              <span>{hazardData?.overallTier?.label || 'Risk unavailable'}</span>
-            </span>
-
             <button
               type="button"
               onClick={onOpenExplore}

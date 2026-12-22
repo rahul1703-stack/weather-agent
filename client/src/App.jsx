@@ -191,10 +191,8 @@ function App() {
         setSelectedHourOffset(brief.actionPayload ?? 1);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (brief.actionType === 'focus-section') {
-        setActiveView('dashboard');
-        window.requestAnimationFrame(() => {
-          document.getElementById('hazards-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        setActiveView('intelligence');
+        window.scrollTo({ top: 0 });
       }
       dismissBrief(brief.id);
     },
@@ -316,14 +314,12 @@ function App() {
                 weather={weather}
                 hazardData={hazardData}
                 isHazardsError={isHazardsError}
-                refetchHazards={refetchHazards}
                 accuWeather={accuWeather}
                 marineData={marineData}
                 skyState={skyState}
                 nowMs={nowMs}
                 location={location}
                 units={units}
-                onOpenExplore={handleOpenExplore}
               />
             </ErrorBoundary>
           )}

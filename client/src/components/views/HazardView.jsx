@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { API_BASE_URL } from '../../config';
 import EmbeddedRadarPanel from '../desk/EmbeddedRadarPanel';
-import HazardsFeedCard from '../desk/HazardsFeedCard';
+import HazardsFeedCard, { RegionalAdvisories } from '../desk/HazardsFeedCard';
 
 const controls = [
   ['rainfall', '24-hour rainfall', 'mm', 0, 500],
@@ -65,9 +65,13 @@ function Simulator() {
   );
 }
 
-export default function HazardView({ simulator, setActiveView, location, hazardData, onOpenExplore, ...feedProps }) {
+export default function HazardView({ simulator, setActiveView, location, hazardData, accuWeather, onOpenExplore, ...feedProps }) {
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [simulator]);
+
   return (
-    <div className="flex flex-col gap-4" style={{ color: 'var(--text-primary)' }}>
+    <div className="max-w-[1440px] mx-auto px-4 lg:px-6 pt-5 pb-12 flex flex-col gap-4" style={{ color: 'var(--text-primary)' }}>
       <header className="flex items-center justify-between gap-3 flex-wrap">
         <h1 className="font-display text-xl font-semibold">
           {simulator ? 'Weather simulator' : `Hazard intelligence · ${location.name}`}
@@ -78,6 +82,7 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
       </header>
       {simulator ? <Simulator /> : (
         <>
+          <RegionalAdvisories hazardData={hazardData} accuWeather={accuWeather} />
           <HazardsFeedCard hazardData={hazardData} {...feedProps} />
           <EmbeddedRadarPanel hazardData={hazardData} location={location} onOpenExplore={onOpenExplore} />
         </>

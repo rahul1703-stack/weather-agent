@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { LuClock, LuDroplets, LuMapPin, LuRotateCcw, LuShieldAlert, LuSunMedium } from 'react-icons/lu';
+import { LuArrowRight, LuClock, LuDroplets, LuMapPin, LuRotateCcw, LuShieldAlert, LuSunMedium } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
 import { formatTemp, formatTempFull, formatTime, getHourlyStartIndex } from '../../utils/formatters';
 import { minutes } from '../../utils/skyMotion';
@@ -53,7 +53,8 @@ function deriveNextChange(hourly, currentTemp, units) {
  * HeroHorizon — Primary weather anchor with scrubbed-hour preview,
  * AccuWeather MinuteCast 120m nowcast, RealFeel Shade, and active hazard pill.
  */
-function HeroHorizon({ current, daily, hourly, location, units, hazardData, accuWeather, skyState, timezone, updatedAt }) {
+function HeroHorizon({ current, daily, hourly, location, units, hazardData, isHazardsError, accuWeather, skyState, timezone, updatedAt }) {
+  const setActiveView = useAppStore((s) => s.setActiveView);
   const selectedHourOffset = useAppStore((s) => s.selectedHourOffset);
   const setSelectedHourOffset = useAppStore((s) => s.setSelectedHourOffset);
   const skyTimeMinutes = useAppStore((s) => s.skyTimeMinutes);
@@ -121,6 +122,12 @@ function HeroHorizon({ current, daily, hourly, location, units, hazardData, accu
   const accuAlertsCount = accuWeather?.available ? (accuWeather.alerts?.length ?? 0) : 0;
   const officialCount = (hazardData?.officialWarnings?.length ?? 0) + accuAlertsCount;
   const hasAlert = ['Yellow', 'Orange', 'Red'].includes(tierName) || officialCount > 0;
+  const score = hazardData?.overallScore;
+  const riskSummary = !hazardData
+    ? (isHazardsError ? 'Hazard data unavailable' : 'Checking hazards...')
+    : score == null ? 'Risk unknown'
+    : hazardData.meta?.incomplete ? `Partial estimate ${score}/100`
+    : `Estimated risk ${tierName} (${score}/100)`;
 
   const updatedLabel = updatedAt
     ? new Date(updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -180,25 +187,23 @@ function HeroHorizon({ current, daily, hourly, location, units, hazardData, accu
             </button>
           )}
 
-          {hasAlert && (
-            <button
-              type="button"
-              onClick={() => document.getElementById('hazards-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer"
-              style={{
-                backgroundColor: 'rgba(249, 115, 22, 0.14)',
-                borderColor: 'rgba(249, 115, 22, 0.35)',
-                color: 'var(--accent-orange)',
-              }}
-            >
-              <LuShieldAlert size={13} aria-hidden="true" />
-              <span>
-                {officialCount > 0
-                  ? `${officialCount} active warning${officialCount > 1 ? 's' : ''}`
-                  : `${tierName} risk`}
-              </span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setActiveView('intelligence')}
+            className="inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium border cursor-pointer"
+            style={{
+              backgroundColor: hasAlert ? 'rgba(249, 115, 22, 0.14)' : 'var(--pill-bg)',
+              borderColor: hasAlert ? 'rgba(249, 115, 22, 0.45)' : 'var(--border-hairline)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <LuShieldAlert size={15} aria-hidden="true" />
+            {officialCount > 0 && <strong>{officialCount} regional {officialCount === 1 ? 'advisory' : 'advisories'}</strong>}
+            <span>{riskSummary}</span>
+            <span className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--accent)' }}>
+              View hazards <LuArrowRight size={14} aria-hidden="true" />
+            </span>
+          </button>
         </div>
       </div>
 

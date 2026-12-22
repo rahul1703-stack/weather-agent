@@ -221,7 +221,13 @@ function extractTag(xml, tag) {
  * Filter SACHET alerts by proximity
  */
 export function filterByProximity(alerts, lat, lon, radiusKm = 500) {
+  const now = Date.now();
   return alerts
+    .filter(alert => {
+      // Indian SACHET timestamps may use "Wed Dec 23 15:12:00 IST 2026".
+      const expiry = Date.parse(String(alert.expires ?? '').replace(' IST ', ' GMT+0530 '));
+      return !Number.isFinite(expiry) || expiry > now;
+    })
     .map((alert) => {
       const distance = haversineDistance(lat, lon, alert.latitude, alert.longitude);
       return { ...alert, distanceKm: Math.round(distance) };

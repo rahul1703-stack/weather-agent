@@ -51,18 +51,49 @@ function normalizeCategory(event) {
   return 'other';
 }
 
+export function RegionalAdvisories({ hazardData, accuWeather }) {
+  const sachetWarnings = hazardData?.officialWarnings ?? [];
+  const accuAlerts = accuWeather?.available ? (accuWeather.alerts ?? []) : [];
+  if (!sachetWarnings.length && !accuAlerts.length) return null;
+
+  return (
+    <div
+      className="desk-panel p-5 border flex flex-col gap-3 break-words"
+      style={{
+        borderLeft: '4px solid var(--accent-orange)',
+      }}
+    >
+      <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent-orange)' }}>
+        <LuTriangleAlert size={14} aria-hidden="true" />
+        <h2>Regional advisories ({sachetWarnings.length + accuAlerts.length})</h2>
+      </div>
+      {sachetWarnings.map((w, i) => (
+        <div key={`sachet-${i}`} className="text-xs" style={{ color: 'var(--text-primary)' }}>
+          <span className="font-semibold">{[w.source, w.title, w.severity, w.distanceKm != null && w.distanceKm + ' km away'].filter(Boolean).join(' / ')}</span>
+          {w.description && <p style={{ color: 'var(--text-secondary)' }}>{w.description}</p>}
+          {w.instruction && w.instruction !== w.description && <p>{w.instruction}</p>}
+          {w.expires && <p className="mt-1">Expires {w.expires}</p>}
+        </div>
+      ))}
+      {accuAlerts.map((a, i) => (
+        <div key={`accu-${a.id || i}`} className="text-xs" style={{ color: 'var(--text-primary)' }}>
+          <span className="font-semibold">AccuWeather / {a.category} / {a.description}</span>
+          {a.areas?.[0]?.summary ? <span style={{ color: 'var(--text-secondary)' }}> — {a.areas[0].summary}</span> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
- * HazardsFeedCard — Full risk tier matrix, official SACHET/AccuWeather warnings,
+ * HazardsFeedCard — Calculated scores,
  * filterable nearby hazard feed, and per-provider health status.
  */
-function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
+function HazardsFeedCard({ hazardData, isError, refetch }) {
   const [activeTab, setActiveTab] = useState('all');
 
   const hazards = useMemo(() => hazardData?.hazards ?? [], [hazardData?.hazards]);
   const categoryTiers = hazardData?.categoryTiers ?? {};
-  const sachetWarnings = hazardData?.officialWarnings ?? [];
-  const accuAlerts = accuWeather?.available ? (accuWeather.alerts ?? []) : [];
-
   const filtered = useMemo(() => {
     if (activeTab === 'all') return hazards;
     return hazards.filter((h) => normalizeCategory(h) === activeTab);
@@ -103,7 +134,10 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
   }
 
   const tierName = hazardData.overallTier?.name || 'Unknown';
-  const tierColor = TIER_COLORS[tierName] || 'var(--text-secondary)';
+  const incomplete = hazardData.meta?.incomplete;
+  const tierColor = incomplete && tierName === 'Green' ? 'var(--text-secondary)' : TIER_COLORS[tierName] || 'var(--text-secondary)';
+  const unavailable = Object.values(hazardData.providerHealth ?? {}).filter(p => p.status === 'degraded').map(p => p.name);
+  const missing = CATEGORIES.filter(({ key }) => categoryTiers[key]?.score == null).map(c => c.label);
 
   return (
     <LiquidGlass radius={28} bezel={32} strength={60} blur={0.8}>
@@ -112,13 +146,15 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
           <div className="flex items-center gap-2.5">
             <LuShieldAlert size={17} strokeWidth={1.6} style={{ color: tierColor }} aria-hidden="true" />
             <h2 className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-              Safety & hazard intelligence
+              Calculated risk
             </h2>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap text-xs tabular-nums">
             <span className="font-semibold" style={{ color: tierColor }}>
-              {hazardData.overallScore == null ? 'Risk unknown' : `Estimated risk ${tierName} (${hazardData.overallScore}/100)`}
+              {hazardData.overallScore == null ? 'Risk unknown' : (
+                <>{incomplete ? 'Partial estimate' : tierName} ({hazardData.overallScore}/100)</>
+              )}
             </span>
             <span style={{ color: 'var(--text-tertiary)' }}>
               {hazards.length} nearby event{hazards.length === 1 ? '' : 's'}
@@ -126,45 +162,22 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
           </div>
         </div>
 
-        {hazardData.meta?.incomplete && (
-          <p role="status" className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-            Assessment incomplete. Some measurements or event feeds are unavailable.
-            {' '}{Object.values(hazardData.providerHealth ?? {}).filter(p => p.status === 'degraded').map(p => p.name).join(', ')}
-          </p>
-        )}
-
-        {/* Official Warnings (NDMA SACHET + AccuWeather Alerts) */}
-        {(sachetWarnings.length > 0 || accuAlerts.length > 0) && (
-          <div
-            className="p-3.5 rounded-xl border flex flex-col gap-2"
-            style={{
-              backgroundColor: 'rgba(249, 115, 22, 0.08)',
-              borderColor: 'rgba(249, 115, 22, 0.28)',
-            }}
-          >
-            <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--accent-orange)' }}>
-              <LuTriangleAlert size={14} aria-hidden="true" />
-              <span>Official advisories</span>
+        <div className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+          <p>The estimate uses the highest available category score. Regional advisories are shown separately.</p>
+          {incomplete && (
+            <div role="status" className="mt-2">
+              <strong>Coverage is incomplete.</strong>
+              {unavailable.length > 0 && <p>Unavailable sources include {unavailable.join(', ')}.</p>}
+              {missing.length > 0 && <p>Missing data for {missing.join(', ')}.</p>}
+              {refetch && <button type="button" onClick={() => refetch()} className="underline cursor-pointer">Retry feeds</button>}
             </div>
-            {sachetWarnings.map((w, i) => (
-              <div key={`sachet-${i}`} className="text-xs" style={{ color: 'var(--text-primary)' }}>
-                <span className="font-semibold">{[w.source, w.title, w.severity].filter(Boolean).join(' / ')}</span>
-                {w.instruction && w.instruction !== w.description && <p>{w.instruction}</p>}
-                {w.description ? <span style={{ color: 'var(--text-secondary)' }}> — {w.description}</span> : null}
-              </div>
-            ))}
-            {accuAlerts.map((a, i) => (
-              <div key={`accu-${a.id || i}`} className="text-xs" style={{ color: 'var(--text-primary)' }}>
-                <span className="font-semibold">{a.category}: {a.description}</span>
-                {a.areas?.[0]?.summary ? <span style={{ color: 'var(--text-secondary)' }}> — {a.areas[0].summary}</span> : null}
-              </div>
-            ))}
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Split: Risk Matrix (left) + Nearby Feed (right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-5 flex flex-col gap-2.5">
+          <div className="lg:col-span-5 min-w-0 flex flex-col gap-2.5">
+            <h3 className="text-sm font-semibold">Category scores</h3>
             {CATEGORIES.map(({ key, label, Icon }) => {
               const cat = categoryTiers[key] || { score: null, name: 'Unknown' };
               const color = TIER_COLORS[cat.name] || 'var(--text-secondary)';
@@ -185,7 +198,8 @@ function HazardsFeedCard({ hazardData, accuWeather, isError, refetch }) {
             })}
           </div>
 
-          <div className="lg:col-span-7 flex flex-col gap-3">
+          <div className="lg:col-span-7 min-w-0 flex flex-col gap-3">
+            <h3 className="text-sm font-semibold">Nearby reports</h3>
             {/* Category Filter Tabs */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist" aria-label="Filter hazard events">
               {FILTER_TABS.map(({ id, label, Icon }) => {
