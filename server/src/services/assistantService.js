@@ -144,6 +144,8 @@ export function buildGroundingContext({
   const hybrid = assessment?.hybrid || {};
   const regional = assessment?.regional || {};
   const rain6h = hybrid.sixHourRainfall || {};
+  // The dashboard probability is an alias for the forest prediction.
+  const primary = rain6h.randomForestProbability ?? rain6h.probability;
   const regHazards = Object.values(regional.hazards || {})
     .filter((h) => h && h.severity && h.severity !== 'unknown')
     .map((h) => ({
@@ -220,16 +222,18 @@ export function buildGroundingContext({
         regionalSeverity: regional.severity || 'unknown',
         regionalBriefing: Array.isArray(regional.briefing) ? regional.briefing.slice(0, 4) : [],
         regionalRules: regHazards,
-        mlSixHourRain: hybrid.available
+        mlSixHourRain: hybrid.available && Number.isFinite(primary)
           ? {
               version: hybrid.version || 'india-v2',
-              probability: rain6h.probability,
-              randomForestProbability: rain6h.randomForestProbability,
-              logisticRegressionProbability: rain6h.logisticRegressionProbability,
+              target: 'At least 1 mm of rain in the next 6 hours',
+              primaryModel: 'Random Forest',
+              probability: primary,
+              comparisonModel: 'Logistic Regression',
+              comparisonProbability: rain6h.logisticRegressionProbability ?? null,
               threshold: rain6h.threshold,
               signal: rain6h.signal,
-              agreement: hybrid.agreement,
-              insights: Array.isArray(hybrid.insights) ? hybrid.insights.map((i) => i.title) : [],
+              forestVsRegionalRules: hybrid.agreement,
+              insights: Array.isArray(hybrid.insights) ? hybrid.insights.filter((i) => i.kind !== 'ml-rainfall').map((i) => i.title) : [],
             }
           : { available: false, reason: hybrid.mode || 'outside India envelope or fallback' },
         anomalies: hybrid.anomalies || null,
@@ -252,14 +256,14 @@ export function buildGroundingContext({
 }
 
 function getPersonalizedTip(profileId, hazardContext) {
-  const sev = hazardContext?.regionalSeverity || hazardContext?.overallTier || '';
-  const hasRain = (hazardContext?.mlSixHourRain?.probability ?? 0) >= 0.4 || /moderate|elevated|high|yellow|orange|red/i.test(String(sev));
+  const rain = hazardContext?.mlSixHourRain;
+  const hasRain = rain?.signal ?? (rain?.probability != null && rain.probability >= (rain.threshold ?? 0.3957));
 
   switch (profileId) {
     case 'commuter':
       return hasRain
         ? 'Plan extra transit margin, avoid flooded underpasses, and check live road drainage before peak commute hours.'
-        : 'Conditions are calm for commuting; keep evening alerts enabled if travelling across flood-prone routes.';
+        : 'Check current road conditions and official alerts before travelling.';
     case 'outdoor':
       return 'Schedule strenuous outdoor work for cooler morning hours, hydrate frequently, and pause exposed work immediately if gusts or lightning rise.';
     case 'heat_sensitive':
@@ -323,12 +327,17 @@ export function buildGroundedFallbackReply({
       : 'None within monitoring radius.';
 
   const prepTip = getPersonalizedTip(groundingContext?.userProfile?.id, est);
+  const percent = value => Number((value * 100).toFixed(2)) + '%';
+  const comparison = ml.comparisonProbability == null ? '' : ' Logistic Regression comparison: ' + percent(ml.comparisonProbability) + '.';
+  const outlook = ml.probability == null ? 'Six-hour ML rainfall estimate unavailable.'
+    : 'Random Forest estimates a ' + percent(ml.probability) + ' chance of at least 1 mm of rain in the next six hours.' + comparison;
   const queryEcho = question ? `Query focus: "${question.slice(0, 100)}"\n` : '';
 
   return [
     `${copy.liveBanner} ${groundingContext?.location?.name || 'Location'}`,
     `${queryEcho}Weather (${w.source}): ${w.temperatureC ?? '--'}°C (feels ${w.apparentTempC ?? '--'}°C), RH ${w.humidityPct ?? '--'}%, wind ${w.windSpeedKmh ?? '--'} km/h (gust ${w.windGustKmh ?? '--'} km/h), pressure ${w.pressureHpa ?? '--'} hPa.`,
-    `Estimated risk: ${est.overallScore ?? '--'}/100 (${est.overallLabel || est.overallTier || 'Unknown'}).${reg ? ` Regional profile: ${reg.name} (${reg.type}, peak ${est.regionalSeverity}).` : ''}${ml.probability != null ? ` 6h ML rainfall (${ml.version || 'india-v2'}): ${Math.round(ml.probability * 100)}% (RF ${Math.round((ml.randomForestProbability ?? ml.probability) * 100)}%, LR ${Math.round((ml.logisticRegressionProbability ?? ml.probability) * 100)}%).` : ''}`,
+    `Estimated risk: ${est.overallScore ?? '--'}/100 (${est.overallLabel || est.overallTier || 'Unknown'}).${reg ? ` Regional profile: ${reg.name} (${reg.type}, peak ${est.regionalSeverity}).` : ''}`,
+    outlook,
     `${copy.officialLabel}: ${warningsText} | Nearby reported feeds: ${reportedText}`,
     `${copy.prepLabel} (${groundingContext?.userProfile?.label}): ${prepTip}`,
     copy.disclaimer,
@@ -345,7 +354,9 @@ function buildSystemPrompt(lang, mode) {
     mode === 'simulation'
       ? '3. The user is inspecting a HYPOTHETICAL Phase 7 simulation. State clearly that numbers describe the simulated storm scenario rather than live conditions, explain why each regional profile reacts differently (Coastal drainage, Himalayan slopes, Urban heat/runoff, Arid wind/dust), and explain uniform vs. concentrated rainfall impact.'
       : '3. Explain weather conditions plainly, highlight any anomalous percentile or cascading exposure noted in GROUNDED_DATA, and tailor preparedness steps to the requested userProfile.',
-    '4. Keep answers concise (100-220 words), structured with short plain headings or hyphen bullet points (- ). Do NOT output markdown tables (no | pipes) or raw # headers.',
+    '4. Keep answers concise. Do not use markdown tables or raw # headers.',
+    '5. India-v2 has exactly two trained rainfall classifiers. Random Forest supplies the displayed probability and signal. Logistic Regression is a comparison only. Persistence is a baseline. Regional rules are separate. forestVsRegionalRules compares the forest with rules, never the two classifiers.',
+    '6. For live rain questions, use mlSixHourRain.probability times 100 as a percentage, retaining up to two decimals. Give the 1 mm target and six-hour window. If absent, say the ML estimate is unavailable. Never infer dry conditions, travel safety or model consensus from a low probability. Include model details only when asked. Current data overrides chat history.',
   ].join('\n');
 }
 
@@ -423,6 +434,10 @@ export async function generateAssistantReply({
         }
         const json = await res.json();
         const content = json?.choices?.[0]?.message?.content?.trim();
+        // Reject the known duplicate-model hallucination and try the next provider model.
+        if (groundingContext.mode === 'live' && /\b(?:three|3)\s+(?:(?:trained|rainfall|rain|ml|prediction|forecast|model)\s+)*(?:models?|classifiers?|branches)\b/i.test(content?.replace(/[*_`-]/g, ' '))) {
+          continue;
+        }
         if (content) {
           return {
             reply: content,

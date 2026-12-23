@@ -63,9 +63,12 @@ function makeOpenMeteoSample(hoursCount = 32, anchorIndex = 23) {
   };
 }
 
-test('isInsideIndiaEnvelope enforces 6..38N and 68..98E bounds', () => {
-  assert.equal(isInsideIndiaEnvelope(9.9312, 76.2673), true);
-  assert.equal(isInsideIndiaEnvelope(28.6139, 77.209), true);
+test("isInsideIndiaEnvelope enforces country_code 'IN' and 6..38N, 68..98E bounds", () => {
+  assert.equal(isInsideIndiaEnvelope(9.9312, 76.2673, 'IN'), true);
+  assert.equal(isInsideIndiaEnvelope(28.6139, 77.209, ' in '), true);
+  assert.equal(isInsideIndiaEnvelope(9.9312, 76.2673), false);
+  assert.equal(isInsideIndiaEnvelope(23.8103, 90.4125, 'BD'), false);
+  assert.equal(isInsideIndiaEnvelope(51.5074, -0.1278, 'IN'), false);
   assert.equal(isInsideIndiaEnvelope(51.5074, -0.1278), false);
 });
 
@@ -87,7 +90,10 @@ test('buildHybridInsights fuses ML probabilities, anomalies, and regional profil
   const regional = {
     severity: 'moderate',
     profile: { name: 'Kochi', type: 'coastal', exposure: 'Low-lying coastal areas drain slowly.' },
-    timeline: Array.from({ length: 6 }, () => ({ severity: 'moderate' })),
+    timeline: Array.from({ length: 6 }, () => ({
+      severity: 'moderate',
+      assessments: { rain: { severity: 'moderate' } },
+    })),
   };
   const mlResult = {
     version: 'india-v2',
@@ -109,9 +115,16 @@ test('buildHybridInsights fuses ML probabilities, anomalies, and regional profil
   assert.equal(fused.agreement, 'aligned-wet');
   assert.equal(fused.combinedSeverity, 'high');
   assert.equal(fused.insights.length, 3);
+
+  // Incomplete 6h rain timeline leaves rule signal unknown instead of assuming dry
+  const incomplete = {
+    ...regional,
+    timeline: Array.from({ length: 5 }, () => ({ severity: 'low', assessments: { rain: { severity: 'low' } } })),
+  };
+  assert.equal(buildHybridInsights({ mlResult, regional: incomplete, lat: 9.9312, lon: 76.2673 }).agreement, 'rules-incomplete');
 });
 
-test('assessHybrid falls back cleanly when ML microservice is unavailable', async () => {
+test('assessHybrid falls back to portableRain exported estimator when FastAPI is unavailable', async () => {
   const origUrl = config.mlServiceUrl;
   const origTimeout = config.mlTimeoutMs;
   config.mlServiceUrl = 'http://127.0.0.1:59999';
@@ -123,12 +136,32 @@ test('assessHybrid falls back cleanly when ML microservice is unavailable', asyn
       profile: { name: 'Kochi', type: 'coastal', exposure: 'Low-lying coastal drainage.' },
       timeline: Array.from({ length: 6 }, () => ({ severity: 'moderate', assessments: { rain: { severity: 'moderate' } } })),
     };
-    const res = await assessHybrid(weather, regional, 9.9312, 76.2673, 'IN');
-    assert.equal(res.status, 'fallback');
-    assert.equal(res.available, false);
-    assert.equal(res.agreement, 'fallback-only');
-    assert.equal(res.sixHourRainfall.probability, 0.8);
+    const res = await assessHybrid(weather, regional, 9.9312, 76.2673, 'IN', true);
+    assert.equal(res.status, 'healthy');
+    assert.equal(res.available, true);
+    assert.equal(res.mode, 'hybrid-ml');
+    assert.equal(res.sixHourRainfall.source, 'Node (india-v2)');
+    assert.equal(res.nearestTrainingSite, 'kochi');
+    assert.equal(res.distanceKm, 0);
+    assert.ok(Number.isFinite(res.sixHourRainfall.probability) && res.sixHourRainfall.probability >= 0 && res.sixHourRainfall.probability <= 1);
+    assert.equal(res.sixHourRainfall.probability, res.sixHourRainfall.randomForestProbability);
+    assert.ok(
+      Number.isFinite(res.sixHourRainfall.logisticRegressionProbability) &&
+      res.sixHourRainfall.logisticRegressionProbability >= 0 &&
+      res.sixHourRainfall.logisticRegressionProbability <= 1,
+    );
+    assert.equal(res.agreement, res.sixHourRainfall.signal ? 'aligned-wet' : 'rule-driven');
     assert.equal(res.regionalExposure.name, 'Kochi');
+
+    // Missing 24h causal history still drops cleanly to rule-based fallback
+    const broken = makeOpenMeteoSample();
+    broken.hourly.time[10] = '2099-01-01T00:00';
+    const ruleOnly = await assessHybrid(broken, regional, 9.9312, 76.2673, 'IN', true);
+    assert.equal(ruleOnly.status, 'fallback');
+    assert.equal(ruleOnly.available, false);
+    assert.equal(ruleOnly.mode, 'rule-based-fallback');
+    assert.equal(ruleOnly.agreement, 'fallback-only');
+    assert.equal(ruleOnly.sixHourRainfall.probability, null);
   } finally {
     config.mlServiceUrl = origUrl;
     config.mlTimeoutMs = origTimeout;

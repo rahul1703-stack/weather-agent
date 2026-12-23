@@ -9,7 +9,6 @@ import {
   LuShieldAlert,
   LuShieldCheck,
   LuThermometer,
-  LuWifiOff,
   LuWind,
 } from 'react-icons/lu';
 import useAppStore from '../../stores/appStore';
@@ -98,17 +97,6 @@ const DisasterSimulator = memo(function DisasterSimulator() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border"
-                style={{
-                  backgroundColor: 'var(--pill-bg)',
-                  borderColor: 'var(--border-hairline)',
-                  color: 'var(--accent)',
-                }}
-              >
-                <LuWifiOff size={12} aria-hidden="true" />
-                <span>Offline ready · Zero backend required</span>
-              </span>
               <button
                 type="button"
                 onClick={() => applyPreset(SIMULATOR_PRESETS[0])}
