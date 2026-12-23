@@ -1,5 +1,8 @@
 import { pctText } from '../../utils/formatters';
 import { memo } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import useAppStore from '../../stores/appStore';
+import { fields, fetchArchiveMonth, localReadings, rankLocalReadings } from '../../utils/locationAnomalies';
 import {
   LuActivity,
   LuBrainCircuit,
@@ -28,20 +31,94 @@ const AGREEMENT_LABELS = {
   'fallback-only': { label: 'NWP & rule fallback', color: 'var(--accent-blue)' },
 };
 
-const ANOMALY_META = {
-  temperature_2m: { label: 'Air temperature', unit: '°C' },
-  wind_speed_10m: { label: 'Wind speed', unit: 'km/h' },
-  rain: { label: 'Hourly rain', unit: 'mm' },
-  pressure_msl: { label: 'Sea-level pressure', unit: 'hPa' },
-};
+function LocationAnomalies({ location, weather }) {
+  const units = useAppStore(s => s.units);
+  const { latitude, longitude } = location;
+  const { month, values } = localReadings(weather, units);
+  const timezone = weather?.timezone || 'auto';
+  const enabled = Boolean(month && Object.keys(values).length && latitude != null && longitude != null);
+  const queries = useQueries({
+    queries: [2020, 2021, 2022, 2023].map(year => ({
+      queryKey: ['local-era5', latitude, longitude, timezone, month, year],
+      queryFn: ({ signal }) => fetchArchiveMonth(latitude, longitude, timezone, year, month, signal),
+      enabled,
+      staleTime: Infinity,
+      gcTime: 3600000,
+      retry: false,
+    })),
+  });
+  const loading = !weather || (enabled && queries.some(q => q.isPending));
+  const ranks = rankLocalReadings(values, queries.map(q => q.data));
+  const monthName = month && new Date(2020, Number(month) - 1, 1).toLocaleString('en', { month: 'long' });
+  const retry = queries.filter(q => q.isError);
+  return (
+    <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8} className="lg:col-span-5">
+      <section className="desk-panel p-5 h-full flex flex-col gap-4" aria-label="Historical weather anomaly percentiles">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold flex items-center gap-2">
+            <LuGauge size={17} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+            Historical percentile anomalies
+          </h2>
+          <span className="text-xs inline-flex items-center gap-1">
+            <LuMapPin size={12} aria-hidden="true" />{location.name}
+          </span>
+        </div>
+        {ranks.length ? (
+          <>
+            <p className="text-xs leading-relaxed">
+              Current conditions compared with hourly {monthName} estimates for this location.
+              A rank of 90 means the reading is near the top 10%.
+            </p>
+            {ranks.map(({ key, percentile, level, low, years }) => {
+              const { color } = LEVEL_STYLES[level];
+              return (
+                <div key={key} className="desk-subpanel p-3 flex flex-col gap-1.5">
+                  <div className="flex flex-wrap justify-between gap-2 text-xs">
+                    <span className="font-semibold">{fields[key]}</span>
+                    <span className="font-medium capitalize" style={{ color }}>
+                      {level}{level !== 'typical' && (low ? ' low' : ' high')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="range-track flex-1" aria-hidden="true">
+                      <div className="h-full rounded-full" style={{ width: percentile + '%', backgroundColor: color }} />
+                    </div>
+                    <span className="text-xs tabular-nums">
+                      {years < 4 && '3 years · '}Rank {percentile.toFixed(1)}/100
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              Open-Meteo / ECMWF ERA5 · 2020–2023 · Local grid estimates.
+              {ranks.length < 5 && ' Only measurements with sufficient data appear.'}
+            </p>
+          </>
+        ) : (
+          <p role="status" className="desk-subpanel p-4 text-xs leading-relaxed">
+            <LuActivity className="inline mr-1" aria-hidden="true" />
+            {loading ? 'Loading local weather history…' : !enabled
+              ? 'Waiting for current hourly measurements.'
+              : 'Too few historical readings for a reliable local ranking.'}
+          </p>
+        )}
+        {retry.length > 0 && !loading && (
+          <button className="text-xs underline self-start" type="button"
+            onClick={() => retry.forEach(q => q.refetch())}>Retry missing archive data</button>
+        )}
+      </section>
+    </LiquidGlass>
+  );
+}
 
 /**
  * HybridAiCard — Displays Phase 5 6-hour ML rainfall probability, Logistic Regression
  * and Persistence comparison, combined rule/ML insights, fallback status, and
  * 2020–2023 empirical monthly percentile anomalies.
  */
-const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
-  if (!hybrid) return null;
+const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry, location, weather }) {
+  if (!hybrid) return <LocationAnomalies location={location} weather={weather} />;
 
   const rain = hybrid.sixHourRainfall || {};
   const rfProb = rain.randomForestProbability;
@@ -49,7 +126,7 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
   const primaryProb = rain.probability;
   const probPct = primaryProb != null ? Math.round(primaryProb * 100) : null;
   const agree = AGREEMENT_LABELS[hybrid.agreement] || AGREEMENT_LABELS['fallback-only'];
-  const anomalies = hybrid.anomalies ? Object.entries(hybrid.anomalies) : [];
+  const insights = (hybrid.insights ?? []).filter(ins => ins.kind !== 'historical-anomaly');
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -153,14 +230,14 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
             </div>
           )}
 
-          {Array.isArray(hybrid.insights) && hybrid.insights.length > 0 && (
+          {insights.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide flex items-center gap-1.5" style={{ color: 'var(--text-tertiary)' }}>
                 <LuSparkles size={13} style={{ color: 'var(--accent)' }} aria-hidden="true" />
                 <span>Combined ML &amp; rule insights</span>
               </h3>
               <ul className="flex flex-col gap-2 list-none p-0 m-0">
-                {hybrid.insights.map((ins, i) => (
+                {insights.map((ins, i) => (
                   <li key={`${ins.kind}-${i}`} className="desk-subpanel px-3.5 py-2.5 flex flex-col gap-0.5">
                     <span className="text-xs font-semibold">{ins.title}</span>
                     <span className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
@@ -174,76 +251,7 @@ const HybridAiCard = memo(function HybridAiCard({ hybrid, onRetry }) {
         </section>
       </LiquidGlass>
 
-      {/* Right: Historical Weather Percentile Anomaly Indicators */}
-      <LiquidGlass radius={28} bezel={26} strength={48} blur={0.8} className="lg:col-span-5">
-        <section className="desk-panel p-5 h-full flex flex-col gap-4" aria-label="Historical weather anomaly percentiles">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold flex items-center gap-2">
-              <LuGauge size={17} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-              <span>Historical percentile anomalies</span>
-            </h2>
-            {hybrid.nearestTrainingSite && (
-              <span className="text-[11px] inline-flex items-center gap-1 tabular-nums" style={{ color: 'var(--text-tertiary)' }}>
-                <LuMapPin size={11} aria-hidden="true" />
-                {hybrid.nearestTrainingSite.replace(/_/g, ' ')} ({hybrid.distanceKm} km)
-              </span>
-            )}
-          </div>
-
-          {anomalies.length > 0 ? (
-            <div className="flex flex-col gap-2.5">
-              {anomalies.map(([key, info]) => {
-                const meta = ANOMALY_META[key] || { label: key };
-                const lvl = LEVEL_STYLES[info.level] || LEVEL_STYLES.typical;
-                return (
-                  <div key={key} className="desk-subpanel p-3 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold">{meta.label}</span>
-                      <span className="font-medium capitalize" style={{ color: lvl.color }}>
-                        {info.level} ({info.tail} tail)
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="range-track flex-1">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${Math.min(100, Math.max(2, info.percentile))}%`, backgroundColor: lvl.color }}
-                        />
-                      </div>
-                      <span className="text-xs font-semibold tabular-nums min-w-[46px] text-right">
-                        {info.percentile.toFixed(1)}%
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="desk-subpanel p-4 flex-1 flex flex-col justify-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
-              <div className="flex items-center gap-2 font-semibold" style={{ color: 'var(--text-primary)' }}>
-                <LuActivity size={15} style={{ color: 'var(--accent)' }} aria-hidden="true" />
-                <span>Empirical percentiles unavailable</span>
-              </div>
-              <p className="leading-relaxed">
-                {hybrid.available && hybrid.distanceKm > 10
-                  ? `Nearest ERA5 training baseline (${hybrid.nearestTrainingSite?.replace(/_/g, ' ')}) is ${hybrid.distanceKm} km away (>10 km reference envelope), so local quantile rankings are intentionally withheld.`
-                  : 'Monthly rankings require a nearby reference site and complete hourly data.'}
-              </p>
-            </div>
-          )}
-
-          {hybrid.siteBenchmark && (
-            <div className="desk-subpanel p-3 text-xs flex flex-wrap items-center justify-between gap-2 tabular-nums">
-              <span style={{ color: 'var(--text-secondary)' }}>
-                Held-out 2025 benchmark ({hybrid.siteBenchmark.label})
-              </span>
-              <span className="font-semibold">
-                PR-AUC {hybrid.siteBenchmark.pr_auc.toFixed(3)} · Brier {hybrid.siteBenchmark.brier_score.toFixed(3)}
-              </span>
-            </div>
-          )}
-        </section>
-      </LiquidGlass>
+      <LocationAnomalies location={location} weather={weather} />
     </div>
   );
 });

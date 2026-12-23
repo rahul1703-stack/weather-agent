@@ -9,6 +9,44 @@ import {
   getAssistantStatus,
 } from '../src/services/assistantService.js';
 
+test('rain grounding separates the forest, comparison and rules and rejects a third branch', async () => {
+  const assessment = { hybrid: {
+    available: true, agreement: 'aligned-dry',
+    sixHourRainfall: { probability: 0.0035, randomForestProbability: 0.0035, logisticRegressionProbability: 0.09 },
+    insights: [{ kind: 'ml-rainfall', title: '6h ML rainfall probability: <1%' }],
+  } };
+  const rain = buildGroundingContext({ assessment }).estimatedHazards.mlSixHourRain;
+  assert.equal(rain.primaryModel, 'Random Forest');
+  assert.equal(rain.probability, 0.0035);
+  assert.equal(rain.randomForestProbability, undefined);
+  assert.equal(rain.comparisonModel, 'Logistic Regression');
+  assert.equal(rain.comparisonProbability, 0.09);
+  assert.equal(rain.forestVsRegionalRules, 'aligned-dry');
+  assert.deepEqual(rain.insights, []);
+  let calls = 0;
+  const result = await generateAssistantReply({
+    assessment, message: 'What does the six-hour estimate mean?', apiKeys: { groq: 'mock' },
+    fetchFn: async () => {
+      const content = ++calls === 1 ? 'All three model branches agree.' : 'The chance is 0.35%.';
+      return Response.json({ choices: [{ message: { content } }] });
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.reply, 'The chance is 0.35%.');
+});
+
+test('fallback preserves small probabilities and never invents a missing comparison', async () => {
+  const ask = probability => generateAssistantReply({
+    message: 'Rain?', apiKeys: {}, userProfile: 'commuter',
+    assessment: { hybrid: { available: true, sixHourRainfall: { probability } } },
+  });
+  const result = await ask(0.0035);
+  assert.match(result.reply, /0\.35% chance of at least 1 mm/);
+  assert.doesNotMatch(result.reply, /Logistic Regression|Conditions are calm/);
+  assert.match((await ask(null)).reply, /estimate unavailable/);
+  assert.match((await ask(0)).reply, /a 0% chance/);
+});
+
 test('getAssistantStatus reports provider availability without leaking key material', () => {
   const withKey = getAssistantStatus({ groq: 'gsk_secret_value_123', nvidia: '' });
   assert.equal(withKey.llmConfigured, true);

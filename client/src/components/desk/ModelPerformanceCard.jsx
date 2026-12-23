@@ -20,7 +20,7 @@ function fmt(val, digits = 3) {
  * Random Forest vs Logistic Regression vs Persistence, confusion matrix,
  * feature importance, 4-region benchmark, and reproducibility/limitations).
  */
-const ModelPerformanceCard = memo(function ModelPerformanceCard({ metadata, isLoading }) {
+const ModelPerformanceCard = memo(function ModelPerformanceCard({ metadata, isLoading, benchmark }) {
   const [splitKey, setSplitKey] = useState('test');
   const [showAllCities, setShowAllCities] = useState(false);
 
@@ -81,6 +81,15 @@ const ModelPerformanceCard = memo(function ModelPerformanceCard({ metadata, isLo
             ))}
           </div>
         </div>
+
+        {splitKey === 'test' && Number.isFinite(benchmark?.pr_auc) && Number.isFinite(benchmark?.brier_score) && (
+          <div className="desk-subpanel p-3 text-xs flex flex-wrap justify-between gap-2">
+            <span>Nearest training site · {benchmark.label} · 2025 test results</span>
+            <span className="font-semibold tabular-nums">
+              PR-AUC {benchmark.pr_auc.toFixed(3)} · Brier {benchmark.brier_score.toFixed(3)}
+            </span>
+          </div>
+        )}
 
         {/* Model Comparison Metrics + Confusion Summary */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

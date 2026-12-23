@@ -294,6 +294,7 @@ function App() {
             <ErrorBoundary name="Hazard intelligence">
               <Suspense fallback={<DashboardSkeleton />}>
                 <HazardView
+                  weather={weather}
                   simulator={activeView === 'simulator'}
                   setActiveView={setActiveView}
                   location={location}

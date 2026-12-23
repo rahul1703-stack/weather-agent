@@ -131,7 +131,7 @@ function IntelligenceOverview({ location, hazardData, hybrid, regional, modelMet
   );
 }
 
-export default function HazardView({ simulator, setActiveView, location, hazardData, accuWeather, onOpenExplore, ...feedProps }) {
+export default function HazardView({ weather, simulator, setActiveView, location, hazardData, accuWeather, onOpenExplore, ...feedProps }) {
   useLayoutEffect(() => {
     window.scrollTo({ top: 0 });
   }, [simulator]);
@@ -184,9 +184,9 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
             modelMeta={modelMeta}
           />
           <RegionalAdvisories hazardData={hazardData} accuWeather={accuWeather} />
-          {activeHybrid && (
+          {(activeHybrid || weather) && (
             <ErrorBoundary name="Hybrid AI prediction">
-              <HybridAiCard hybrid={activeHybrid} onRetry={refetchIntel} />
+              <HybridAiCard location={location} weather={weather} hybrid={activeHybrid} onRetry={refetchIntel} />
             </ErrorBoundary>
           )}
           {activeRegional && (
@@ -208,7 +208,7 @@ export default function HazardView({ simulator, setActiveView, location, hazardD
             )}
           </ErrorBoundary>
           <ErrorBoundary name="Model evaluation metrics">
-            <div id="evaluation" className="scroll-mt-24"><ModelPerformanceCard metadata={modelMeta} isLoading={isModelMetaLoading} /></div>
+            <div id="evaluation" className="scroll-mt-24"><ModelPerformanceCard benchmark={activeHybrid?.siteBenchmark} metadata={modelMeta} isLoading={isModelMetaLoading} /></div>
           </ErrorBoundary>
         </>
       )}

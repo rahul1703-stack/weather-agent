@@ -226,6 +226,8 @@ export function buildGroundingContext({
           ? {
               version: hybrid.version || 'india-v2',
               target: 'At least 1 mm of rain in the next 6 hours',
+              asOf: hybrid.asOf ?? null,
+              targetEnd: hybrid.targetEnd ?? null,
               primaryModel: 'Random Forest',
               probability: primary,
               comparisonModel: 'Logistic Regression',
@@ -354,9 +356,10 @@ function buildSystemPrompt(lang, mode) {
     mode === 'simulation'
       ? '3. The user is inspecting a HYPOTHETICAL Phase 7 simulation. State clearly that numbers describe the simulated storm scenario rather than live conditions, explain why each regional profile reacts differently (Coastal drainage, Himalayan slopes, Urban heat/runoff, Arid wind/dust), and explain uniform vs. concentrated rainfall impact.'
       : '3. Explain weather conditions plainly, highlight any anomalous percentile or cascading exposure noted in GROUNDED_DATA, and tailor preparedness steps to the requested userProfile.',
-    '4. Keep answers concise. Do not use markdown tables or raw # headers.',
+    '4. Aim for 40-80 words. Give the answer directly. Omit calculations, internal field names, raw flags, tables and technical details unless requested.',
     '5. India-v2 has exactly two trained rainfall classifiers. Random Forest supplies the displayed probability and signal. Logistic Regression is a comparison only. Persistence is a baseline. Regional rules are separate. forestVsRegionalRules compares the forest with rules, never the two classifiers.',
     '6. For live rain questions, use mlSixHourRain.probability times 100 as a percentage, retaining up to two decimals. Give the 1 mm target and six-hour window. If absent, say the ML estimate is unavailable. Never infer dry conditions, travel safety or model consensus from a low probability. Include model details only when asked. Current data overrides chat history.',
+    '7. The estimate covers the full window from asOf to targetEnd, not a specific journey. Do not assume a departure time. No road status data is supplied. Never claim that routes are clear, that no precautions are needed, or that travel can proceed as usual.',
   ].join('\n');
 }
 
@@ -435,7 +438,8 @@ export async function generateAssistantReply({
         const json = await res.json();
         const content = json?.choices?.[0]?.message?.content?.trim();
         // Reject the known duplicate-model hallucination and try the next provider model.
-        if (groundingContext.mode === 'live' && /\b(?:three|3)\s+(?:(?:trained|rainfall|rain|ml|prediction|forecast|model)\s+)*(?:models?|classifiers?|branches)\b/i.test(content?.replace(/[*_`-]/g, ' '))) {
+        const plainText = content?.replace(/[*_`\u2010-\u2015-]/g, ' ');
+        if (groundingContext.mode === 'live' && /\b(?:three|3)\s+(?:(?:trained|rainfall|rain|ml|prediction|forecast|model)\s+)*(?:models?|classifiers?|branches)\b/i.test(plainText)) {
           continue;
         }
         if (content) {
